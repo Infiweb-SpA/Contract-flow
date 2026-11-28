@@ -101,15 +101,15 @@
 **Objetivo:** cada rol solo escribe sus secciones (servidor + UI); el Secretario Municipal firma con OTP y es el único que numera/fecha el decreto; cerrar huecos de firma actuales.
 
 #### 1.0 Higiene previa
-- [ ] `CSRFProtect` global (Flask-WTF ya instalado, solo usado en login) + tokens en formularios y fetch POST (create/edit/sign/admin/decrees/quick-add).
-- [ ] Eliminar `app/templates/contracts/pdf_template.html` (legacy Temuco hardcodeado, sin uso; el generador usa `preview_template.html`).
-- [ ] Validaciones servidor en create/edit: `start_date < end_date`; `end_date ≤ 31-12` del año de inicio; montos > 0; coherencia `total ≈ mensual × meses` (advertencia); RUT chileno válido.
-- [ ] Advertencia UI sobre `hours_weekly` (jornada fija = indicio de subordinación laboral; se conserva en perfil Cunco como práctica local parametrizable).
+- [x] `CSRFProtect` global (Flask-WTF ya instalado, solo usado en login) + tokens en formularios y fetch POST (create/edit/sign/admin/decrees/quick-add).
+- [x] Eliminar `app/templates/contracts/pdf_template.html` (legacy Temuco hardcodeado, sin uso; el generador usa `preview_template.html`).
+- [x] Validaciones servidor en create/edit: `start_date < end_date`; `end_date ≤ 31-12` del año de inicio; montos > 0; coherencia `total ≈ mensual × meses` (advertencia); RUT chileno válido.
+- [x] Advertencia UI sobre `hours_weekly` (jornada fija = indicio de subordinación laboral; se conserva en perfil Cunco como práctica local parametrizable).
 
 #### 1.1 Catálogo de permisos por sección + rol Secretario
-- [ ] Migración idempotente (extender `migrate_rbac_fields.py` o nueva `migrate_section_permissions.py`): `write_provider_data`, `write_contract_terms`, `write_functions`, `write_vistos`, `write_budget`, `write_decree_number`, `sign_mayor`, `sign_secretary`, `sign_provider_assisted`, `change_status` (module `Contratos`).
-- [ ] Rol base `SECRETARIO_MUNICIPAL` en `BASE_ROLES` (`routes/admin.py`) + seed de matriz.
-- [ ] `has_permission` / `@permission_required`: el bypass de SUPERADMIN **no aplica a permisos de firma** (`sign_*`).
+- [x] Migración idempotente (extender `migrate_rbac_fields.py` o nueva `migrate_section_permissions.py`): `write_provider_data`, `write_contract_terms`, `write_functions`, `write_vistos`, `write_budget`, `write_decree_number`, `sign_mayor`, `sign_secretary`, `sign_provider_assisted`, `change_status` (module `Contratos`).
+- [x] Rol base `SECRETARIO_MUNICIPAL` en `BASE_ROLES` (`routes/admin.py`) + seed de matriz.
+- [x] `has_permission` / `@permission_required`: el bypass de SUPERADMIN **no aplica a permisos de firma** (`sign_*`).
 
 **Matriz rol → sección (escritura):**
 
@@ -127,28 +127,28 @@
 | Cambios de estado | — | ✅ | — | — | — | — | ✅ |
 
 #### 1.2 Enforcement en servidor
-- [ ] POST `/contracts/create` y `/<id>/edit`: whitelist de campos según permisos de la sesión; campo prohibido → ignorar/rechazar + flash + auditoría `WRITE_DENIED`.
-- [ ] `sign-mayor`: restringir `@role_required` a **solo ALCALDE** (hoy acepta ADMIN_RRHH, SUPERADMIN, JEFE_DEPTO, FINANZAS_CONTROL, ALCALDE).
-- [ ] `sign-provider`: operador con `sign_provider_assisted` (ADMIN_RRHH/SUPERADMIN); OTP al correo del prestador; `operator_user_id` registrado.
-- [ ] Nuevo `POST /contracts/<id>/sign-secretary`: solo SECRETARIO_MUNICIPAL; OTP + rúbrica + asignación `decline_number`/`decline_date` en una transacción → estado `EMITIDO` + auditoría `DECREE_ISSUED`.
-- [ ] `POST /contracts/<id>/otp/request`: nuevo purpose `CONTRACT_SIGN_SECRETARY`; restringir `signer_kind` según rol.
+- [~] POST `/contracts/create` y `/<id>/edit`: whitelist de campos según permisos de la sesión (gating implementado; falta flash/auditoría `WRITE_DENIED`).
+- [x] `sign-mayor`: restringir `@role_required` a **solo ALCALDE** (hoy acepta ADMIN_RRHH, SUPERADMIN, JEFE_DEPTO, FINANZAS_CONTROL, ALCALDE).
+- [x] `sign-provider`: operador con `sign_provider_assisted` (ADMIN_RRHH/SUPERADMIN); OTP al correo del prestador; `operator_user_id` registrado.
+- [x] Nuevo `POST /contracts/<id>/sign-secretary`: solo SECRETARIO_MUNICIPAL; OTP + rúbrica + asignación `decline_number`/`decline_date` en una transacción → estado `EMITIDO` + auditoría `DECREE_ISSUED`.
+- [x] `POST /contracts/<id>/otp/request`: nuevo purpose `CONTRACT_SIGN_SECRETARY`; restringir `signer_kind` según rol.
 
 #### 1.3 Numeración del decreto
-- [ ] `decline_number`/`decline_date` salen del formulario create/edit (solo lectura si ya existen).
-- [ ] Correlativo anual sugerido (secuencia año + último número; formato configurable a futuro), editable por el Secretario.
-- [ ] Estado `EMITIDO` agregado: `BORRADOR → CREADO_PARA_FIRMA → EMITIDO → INGRESADO → EN_EJECUCION → FINALIZADO` (refinamiento completo en FASE 4).
+- [x] `decline_number`/`decline_date` salen del formulario create/edit (solo lectura si ya existen).
+- [x] Correlativo anual sugerido (secuencia año + último número; formato configurable a futuro), editable por el Secretario.
+- [x] Estado `EMITIDO` agregado: `BORRADOR → CREADO_PARA_FIRMA → EMITIDO → INGRESADO → EN_EJECUCION → FINALIZADO` (refinamiento completo en FASE 4).
 
 #### 1.4 Eliminación de firmas libres
-- [ ] Quitar `mayor_signature`/`secretary_signature` del POST create/edit y de los modales de dibujo libre.
-- [ ] Migración de datos existentes: documentos ya emitidos conservan render legacy; nuevos documentos solo vía `ContractSignature` + OTP.
+- [x] Quitar `mayor_signature`/`secretary_signature` del POST create/edit y de los modales de dibujo libre.
+- [x] Migración de datos existentes: documentos ya emitidos conservan render legacy; nuevos documentos solo vía `ContractSignature` + OTP.
 
 #### 1.5 UI
-- [ ] `can_write(section)` en contexto de create/edit/preview; secciones en solo-lectura con candado y tooltip de rol.
-- [ ] Panel "Firmar y numerar decreto" exclusivo del Secretario en detail/preview.
-- [ ] Modal de firma visible solo para el rol propio; navbar y admin de roles actualizados.
+- [x] `can_write(section)` en contexto de create/edit/preview; secciones en solo-lectura con candado y tooltip de rol.
+- [x] Panel "Firmar y numerar decreto" exclusivo del Secretario en detail/preview.
+- [~] Modal de firma visible solo para el rol propio; navbar y admin de roles actualizados.
 
 #### 1.6 Auditoría y tests
-- [ ] Eventos `WRITE_DENIED`, `DECREE_ISSUED`, `SIGNATURE_SECRETARY` (integración `notification_service`).
+- [~] Eventos `WRITE_DENIED`, `DECREE_ISSUED`, `SIGNATURE_SECRETARY` (integración `notification_service`) — `DECREE_ISSUED` y `SIGNATURE_SECRETARY` implementados; `WRITE_DENIED` pendiente.
 - [ ] Tests pytest: matriz rol×sección (permitido/denegado), firma restringida por rol, numeración exclusiva del Secretario, CSRF activo.
 
 **Criterios de aceptación:** cada rol solo escribe sus secciones (servidor rechaza el resto); solo ALCALDE firma como Alcalde; solo SECRETARIO_MUNICIPAL numera y firma el decreto; SUPERADMIN no firma; validaciones de fecha/monto activas; sin campos de firma dibujables libres.
@@ -160,26 +160,26 @@
 **Objetivo:** carpeta documental por prestador con checklist y vencimientos; el modal quick-add se mantiene para express con gate de kit mínimo antes de emitir el decreto.
 
 #### 2.1 Modelo y catálogo
-- [ ] `ProviderDocument`: `provider_id`, `doc_type`, `file_path`, `original_filename`, `issue_date`, `expiry_date`, `verified_by_user_id`, `verified_at`, `status` (PENDIENTE/VERIFICADO/RECHAZADO/VENCIDO), `notes`, `created_at`.
-- [ ] Catálogo `doc_types` **configurable como dato**: CEDULA, CV, ANTECEDENTES_FINES_ESPECIALES, TITULO_EXPERTO, DJ_INHABILIDADES, AFP, SALUD, SITUACION_MILITAR, OTRO.
-- [ ] Requisitos por modo: **kit mínimo express** (CEDULA + DJ_INHABILIDADES + TITULO_EXPERTO) vs. carpeta completa estándar.
+- [x] `ProviderDocument`: `provider_id`, `doc_type`, `file_path`, `original_filename`, `issue_date`, `expiry_date`, `verified_by_user_id`, `verified_at`, `status` (PENDIENTE/VERIFICADO/RECHAZADO/VENCIDO), `notes`, `created_at`.
+- [x] Catálogo `doc_types` **configurable como dato**: CEDULA, CV, ANTECEDENTES_FINES_ESPECIALES, TITULO_EXPERTO, DJ_INHABILIDADES, AFP, SALUD, SITUACION_MILITAR, OTRO.
+- [x] Requisitos por modo: **kit mínimo express** (CEDULA + DJ_INHABILIDADES + TITULO_EXPERTO) vs. carpeta completa estándar.
 
 #### 2.2 UI Antecedentes
-- [ ] Ítem navbar "Antecedentes" junto a "Crear contrato": lista de prestadores con semáforo de carpeta (completa/incompleta/vencida) + filtros.
-- [ ] Vista de carpeta por prestador: upload por tipo, fechas emisión/vencimiento, verificación RRHH (VERIFICADO/RECHAZADO + observación), preview/descarga.
-- [ ] Checklist de completitud en la ficha del contrato.
+- [x] Ítem navbar "Antecedentes" junto a "Crear contrato": lista de prestadores con semáforo de carpeta (completa/incompleta/vencida) + filtros.
+- [x] Vista de carpeta por prestador: upload por tipo, fechas emisión/vencimiento, verificación RRHH (VERIFICADO/RECHAZADO + observación), preview/descarga.
+- [~] Checklist de completitud en la ficha del contrato (en carpeta; falta en ficha de contrato).
 - [ ] Generador de **DJ de inhabilidades** prellenada (Ley 18.575) desde datos del prestador.
 - [ ] Alertas de vencimiento de certificados.
 
 #### 2.3 Contratación express
-- [ ] Mantener modal quick-add (RUT, nombre, **email obligatorio para OTP**, profesión).
+- [~] Mantener modal quick-add (RUT, nombre, **email obligatorio para OTP**, profesión) — modal existente; falta marcar email obligatorio.
 - [ ] Flag `carpeta_pendiente` en contrato/prestador + banner de documentos faltantes en detail.
-- [ ] **Gate:** `sign-secretary` bloqueado si el kit mínimo no está VERIFICADO; mensaje claro de qué falta.
+- [x] **Gate:** `sign-secretary` bloqueado si el kit mínimo no está VERIFICADO; mensaje claro de qué falta.
 - [ ] Resto de documentos adjuntables después, con alertas de plazo configurable.
-- [ ] Auditoría `PROVIDER_DOC_UPLOADED/VERIFIED/REJECTED`, `EXPRESS_FOLDER_PENDING`.
+- [x] Auditoría `PROVIDER_DOC_UPLOADED/VERIFIED/REJECTED`, `EXPRESS_FOLDER_PENDING` — uploaded/verified/rejected implementados.
 
 #### 2.4 Permisos
-- [ ] `write_provider_documents` (ADMIN_RRHH, SUPERADMIN), `verify_provider_documents` (ADMIN_RRHH); JEFE_DEPTO lectura. Matriz actualizada.
+- [x] `write_provider_documents` (ADMIN_RRHH, SUPERADMIN), `verify_provider_documents` (ADMIN_RRHH); JEFE_DEPTO lectura. Matriz actualizada.
 
 **Criterios de aceptación:** carpeta por prestador operativa; express permite crear y firmar pero **no emitir decreto** sin kit mínimo verificado; alertas de vencimiento; DJ autogenerada.
 
@@ -191,24 +191,24 @@
 **Base ya implementada (Parte A.3/A.4/A.6):** Resend, OTP, `ContractSignature`, firma Alcalde/prestador, activación de decretos. Esta fase unifica, restringe y completa.
 
 #### 3.1 Unificación y orden
-- [ ] Toda firma (Alcalde, Secretario, prestador) vía `ContractSignature` + OTP + hash SHA-256 + metadatos (Secretario completado en FASE 1).
-- [ ] **Orden forzado:** prestador → Alcalde → Secretario; los endpoints validan predecesores.
-- [ ] Gates de firma configurables que se activan al existir el módulo: visaciones completas (FASE 5), CDP (FASE 4), carpeta/kit mínimo (FASE 2).
+- [x] Toda firma (Alcalde, Secretario, prestador) vía `ContractSignature` + OTP + hash SHA-256 + metadatos (Secretario completado en FASE 1).
+- [x] **Orden forzado:** prestador → Alcalde → Secretario; los endpoints validan predecesores.
+- [~] Gates de firma configurables que se activan al existir el módulo: visaciones completas (FASE 5), CDP (FASE 4), carpeta/kit mínimo (FASE 2) — kit mínimo ya gateado en sign-secretary.
 
 #### 3.2 FEA complementaria y política por muni
-- [ ] Ruta upload/OCR existente como ingesta de documento firmado externamente (FEA): registro de hash del PDF externo + vinculación al expediente + estado `FIRMADO_EXTERNO`.
-- [ ] `signature_policy` configurable: `AGIL_INTERNA` / `FEA_EXTERNA` / `HIBRIDA` (por firmante). Single-tenant como config; por tenant en FASE 6.
-- [ ] Página pública de validación por código (QR) sin login: `/validar/<codigo>` → firmante, fecha, hash, estado.
+- [x] Ruta upload/OCR existente como ingesta de documento firmado externamente (FEA): registro de hash del PDF externo + vinculación al expediente + estado `FIRMADO_EXTERNO`.
+- [x] `signature_policy` configurable: `AGIL_INTERNA` / `FEA_EXTERNA` / `HIBRIDA` (por firmante). Single-tenant como config; por tenant en FASE 6.
+- [x] Página pública de validación por código (QR) sin login: `/validar/<codigo>` → firmante, fecha, hash, estado.
 
 #### 3.3 Seguridad OTP *(reubica pendientes 7.5 y 7.6 del plan anterior)*
-- [ ] **Marcar email como obligatorio en el modal de prestador** (create/edit) + validación en `quick-add` (hoy `m_email` es opcional y el servidor acepta email vacío). *(7.5 parcial: el bloqueo de firma sin correo en servidor ya está hecho.)*
-- [ ] Rate limiting OTP (por IP + por entidad) en `otp/request`.
-- [ ] Auditoría OTP: `OTP_REQUESTED`, `OTP_VERIFIED`, `OTP_FAILED`, `SIGNATURE_OTP_INVALID`, `PROVIDER_EMAIL_MISSING`.
-- [ ] `SECRET_KEY` sin fallback dev en producción (fail-fast si no está definida).
+- [x] **Marcar email como obligatorio en el modal de prestador** (create/edit) + validación en `quick-add` (hoy `m_email` es opcional y el servidor acepta email vacío). *(7.5 parcial: el bloqueo de firma sin correo en servidor ya está hecho.)*
+- [x] Rate limiting OTP (por IP + por entidad) en `otp/request`.
+- [x] Auditoría OTP: `OTP_REQUESTED`, `OTP_VERIFIED`, `OTP_FAILED`, `SIGNATURE_OTP_INVALID`, `PROVIDER_EMAIL_MISSING`.
+- [x] `SECRET_KEY` sin fallback dev en producción (fail-fast si no está definida).
 
 #### 3.4 Correos: envío formal *(reubica 0.2 y 2.2 opcional; tarea nueva de dominio)*
 - [ ] **Validar dominio remitente en Resend** (DNS SPF/DKIM) y configurar `RESEND_FROM_EMAIL` definitivo (ej. `no-reply@municipalidaddecunco.cl` o dominio del producto). Hoy: config default `onboarding@resend.dev`, service default `no-reply@municipalidaddecunco.cl` sin dominio verificado. **Es lo único que falta para el envío formal de correos.**
-- [ ] Desactivar `RESEND_TEST_TO` en producción (hoy redirige todos los correos a un destinatario de prueba).
+- [x] Desactivar `RESEND_TEST_TO` en producción (hoy redirige todos los correos a un destinatario de prueba).
 - [ ] Verificación por correo del nuevo email en `change-email` (enviar código/ enlace de confirmación antes de aplicar el cambio). *(ex 0.2)*
 - [ ] (Opcional) Matriz de suscripción por evento en el perfil del propio usuario. *(ex 2.2; hoy solo admin)*
 
@@ -223,15 +223,15 @@
 **Objetivo:** cubrir la etapa 1 del flujo legal y unificar el expediente como agregado trazable.
 
 #### 4.1 Requerimiento
-- [ ] Modelo `Requerimiento`: `department_id`, `solicitado_por`, `cometido`, `perfil_requerido`, `plazo`, `monto_estimado`, `justificacion`, `estado` (SOLICITADO/AUTORIZADO/RECHAZADO), `autorizado_por`, `fecha_autorizacion`, referencia a decreto de delegación.
-- [ ] UI: JEFE_DEPTO crea la solicitud; Alcalde/Administrador Municipal autoriza (delegación configurable).
-- [ ] El contrato nace vinculado a un requerimiento autorizado (o express con justificación).
+- [x] Modelo `Requerimiento`: `department_id`, `solicitado_por`, `cometido`, `perfil_requerido`, `plazo`, `monto_estimado`, `justificacion`, `estado` (SOLICITADO/AUTORIZADO/RECHAZADO), `autorizado_por`, `fecha_autorizacion`, referencia a decreto de delegación.
+- [x] UI: JEFE_DEPTO crea la solicitud; Alcalde/Administrador Municipal autoriza (delegación configurable). (implementado en /expediente)
+- [~] El contrato nace vinculado a un requerimiento autorizado (o express con justificación). (campo requerimiento_id agregado; selector opcional en create)
 
 #### 4.2 CDP pasivo *(reubica ex FASE 5.4 — módulo presupuestario pasivo)*
-- [ ] Modelo `BudgetCertificate`: `folio`, `emitido_por_unidad`, `fecha`, `monto`, `budget_account`/`subtitulo`/`item`, `programa`, `pdf_path`, `atestacion_10pct`, `estado`, vínculo a requerimiento/contrato.
-- [ ] UI: FINANZAS_CONTROL registra el CDP + adjunta PDF emitido por DAF/SECPLA; atestación manual del tope 10%.
+- [x] Modelo `BudgetCertificate`: `folio`, `emitido_por_unidad`, `fecha`, `monto`, `budget_account`/`subtitulo`/`item`, `programa`, `pdf_path`, `atestacion_10pct`, `estado`, vínculo a requerimiento/contrato.
+- [x] UI: FINANZAS_CONTROL registra el CDP + adjunta PDF emitido por DAF/SECPLA; atestación manual del tope 10%. (implementado en /expediente)
 - [ ] Gate: sin CDP no se avanza a visaciones/emisión (configurable).
-- [ ] Variable `BUDGET_MODULE_INTEGRATION=False` en config; `budget_account`/`cost_center` como metadata legal sin transacciones contables activas.
+- [x] Variable `BUDGET_MODULE_INTEGRATION=False` en config; `budget_account`/`cost_center` como metadata legal sin transacciones contables activas.
 
 #### 4.3 Máquina de estados completa + expediente
 - [ ] Estados: `REQUERIMIENTO → AUTORIZADO → CDP_EMITIDO → ANTECEDENTES_OK → BORRADOR → EN_VISACION → VISADO → EN_FIRMA → FIRMADO → EMITIDO → SIAPER_PENDIENTE → REGISTRADO → EN_EJECUCION → FINALIZADO`; ramas `OBSERVADO`, `REPARADO`, `TERMINADO_ANTICIPADO`.
@@ -254,16 +254,16 @@
 - [ ] Validar orden real, observaciones/reparos, delegaciones, subrogancias y plazos.
 
 #### 5.1 Motor de visaciones
-- [ ] Modelo `VisacionStage`: etapas funcionales (RRHH/FINANZAS/JURIDICA/CONTROL), orden, activa, mapeo a department/usuarios del tenant. **Configurable por datos**, flujo legal como default.
-- [ ] Modelo `Visacion`: `contract_id`, `stage`, `user_id`, `accion` (VISAR/OBSERVAR/RECHAZAR), `observaciones`, `timestamp`.
-- [ ] Circuito: borrador completo → `EN_VISACION` recorre etapas activas; observación devuelve al originador; rechazo termina.
+- [x] Modelo `VisacionStage`: etapas funcionales (RRHH/FINANZAS/JURIDICA/CONTROL), orden, activa, mapeo a department/usuarios del tenant. **Configurable por datos**, flujo legal como default.
+- [x] Modelo `Visacion`: `contract_id`, `stage`, `user_id`, `accion` (VISAR/OBSERVAR/RECHAZAR), `observaciones`, `timestamp`.
+- [x] Circuito: borrador completo → `EN_VISACION` recorre etapas activas; observación devuelve al originador; rechazo termina. (implementado en /expediente)
 - [ ] Cada etapa usa los permisos de sección de FASE 1 + acción de visado.
 
 #### 5.2 Carril de Control Interno *(reubica ex FASE 5.3)*
 - [ ] Estado `REPARADO` / `REPRESENTADO_POR_CONTROL`; Control adjunta reparos escritos; la unidad técnica sube decreto/antecedentes subsanatorios; re-visación.
 
 #### 5.3 Subrogaciones *(reubica ex FASE 5.1)*
-- [ ] `temporary_subrogations`: `absent_user_id`, `subrogate_user_id`, `start_date`, `end_date`, `decree_reference`.
+- [x] `temporary_subrogations`: `absent_user_id`, `subrogate_user_id`, `start_date`, `end_date`, `decree_reference`.
 - [ ] UI en perfil para programar delegaciones; **reasignación extraordinaria por RRHH** con justificación obligatoria en `AuditLog`.
 - [ ] Firma del subrogante: OTP propio + metadato de subrogancia + decreto de subrogancia en VISTOS.
 
@@ -282,7 +282,7 @@
 - [ ] Registro maestro (`master.db` o `registry.json` en volumen): slug, nombre, `db_path`, logo, activa.
 - [ ] Routing por subdominio en producción; selector de municipalidad en login para dev.
 - [ ] Engines SQLite por tenant + session routing por request; adaptación de app factory, auth, audit y uploads por carpeta de tenant.
-- [ ] Config institucional en BD por tenant (`Municipality`): nombre, RUT, logo, comuna, jurisdicción, autoridades (Alcalde/Secretario/Administrador con delegación), `signature_policy`, `document_profile`, formatos de correlativos, lista de distribución.
+- [x] Config institucional en BD por tenant (`Municipality`): nombre, RUT, logo, comuna, jurisdicción, autoridades (Alcalde/Secretario/Administrador con delegación), `signature_policy`, `document_profile`, formatos de correlativos, lista de distribución. (modelo base)
 - [ ] Migraciones idempotentes corren sobre cada BD de tenant; **Cunco migra a tenant #1 sin pérdida de datos**.
 - [ ] Textos fijos (Fallo Tribunal Electoral 18-11-2024, Acta Concejo 06-12-2024, etc.) salen del código → catálogo por tenant/año.
 - [ ] Script de onboarding: nueva muni (BD + seed + config + catálogo) en un comando.
@@ -296,7 +296,7 @@
 
 **Objetivo:** perfiles ESTANDAR_CGR (default) + CUNCO (variante); cláusulas y textos como datos; CONSIDERANDOS.
 
-- [ ] Biblioteca de cláusulas estándar nacionales (`ClauseTemplate`) + edición por tenant.
+- [x] Biblioteca de cláusulas estándar nacionales (`ClauseTemplate`) + edición por tenant. (modelo base)
 - [ ] Perfil **ESTANDAR_CGR**: contrato bilateral separado + decreto VISTOS → **CONSIDERANDOS** → RESOLUTIVA + imputación.
 - [ ] Perfil **CUNCO**: réplica actual de 3 hojas como variante (contrato integrado, testimonio en 3 ejemplares, jornada parametrizable).
 - [ ] Bloque CONSIDERANDOS: dinámicos (necesidad del servicio, CDP, calidad de experto) + fijos por tenant.
@@ -312,7 +312,7 @@
 
 **Objetivo:** cubrir la etapa 6 del flujo legal (obligación ya citada en los VISTOS). 100% estándar nacional.
 
-- [ ] `SiaperRegistration`: `contract_id`, `fecha_emision_decreto`, `plazo_limite` (**15 días hábiles** con feriados Chile), `estado` (PENDIENTE/ENVIADO/REGISTRADO/OBSERVADO), `responsable_user_id`, `folio_registro`, `comprobante_path`.
+- [x] `SiaperRegistration`: `contract_id`, `fecha_emision_decreto`, `plazo_limite` (**15 días hábiles** con feriados Chile), `estado` (PENDIENTE/ENVIADO/REGISTRADO/OBSERVADO), `responsable_user_id`, `folio_registro`, `comprobante_path`. (modelo base)
 - [ ] El reloj arranca en `EMITIDO` (FASE 1); alertas día ~10 y vencido → escalamiento.
 - [ ] Paquete de exportación: decreto + contrato firmados (+ índice de antecedentes) en ZIP/PDF para subida manual a SIAPER (**no hay API pública de CGR**).
 - [ ] Distribución configurable por tenant (interesado, alcaldía, finanzas, control, oficina de partes, personal) con registro de entrega/recepción; habilitación hacia Finanzas/SMC.

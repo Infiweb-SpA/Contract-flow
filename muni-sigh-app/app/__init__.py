@@ -3,6 +3,7 @@ import os
 from flask import Flask, g
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
+from flask_wtf.csrf import CSRFProtect
 from app.config import Config
 
 db = SQLAlchemy()
@@ -12,6 +13,7 @@ migrate = Migrate()
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    CSRFProtect(app)
 
     # Crear carpeta de subidas de PDFs si no existe
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -67,6 +69,23 @@ def create_app(config_class=Config):
                     g.user_perms = {p.name for p in Permission.query.filter(Permission.id.in_(rp_ids)).all()} if rp_ids else set()
             except Exception:
                 g.user_perms = set()
+
+        # Helper de escritura por sección (FASE 1.5)
+        _section_perm = {
+            'provider_data': 'write_provider_data',
+            'contract_terms': 'write_contract_terms',
+            'functions': 'write_functions',
+            'vistos': 'write_vistos',
+            'budget': 'write_budget',
+        }
+        def _can_write(section):
+            if not user:
+                return False
+            if user.role == 'SUPERADMIN' and not _section_perm.get(section, '').startswith('sign_'):
+                return True
+            perm = _section_perm.get(section)
+            return bool(perm) and user.has_permission(perm)
+        g.can_write = _can_write
 
     # Importación deferred de Blueprints
     from app.auth.routes import auth_bp

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Requerimiento #{{ requerimiento.id }}{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Requerimiento #{{ requerimiento.id }}</h1>
+    <span class="px-3 py-1 rounded text-sm font-medium
+      {% if requerimiento.estado == 'AUTORIZADO' %}bg-green-100 text-green-700
+      {% elif requerimiento.estado == 'RECHAZADO' %}bg-red-100 text-red-700
+      {% else %}bg-yellow-100 text-yellow-700{% endif %}">{{ requerimiento.estado }}</span>
+  </div>
+
+  <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-6">
+    <div><dt class="font-medium text-gray-600">Departamento</dt><dd>{{ requerimiento.department.name if requerimiento.department else '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Solicitado por</dt><dd>{{ requerimiento.solicitante.full_name if requerimiento.solicitante else '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Perfil requerido</dt><dd>{{ requerimiento.perfil_requerido or '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Plazo</dt><dd>{{ requerimiento.plazo or '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Monto estimado</dt><dd>{{ '{:,.0f}'.format(requerimiento.monto_estimado) if requerimiento.monto_estimado else '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Decreto delegación</dt><dd>{{ requerimiento.decreto_delegacion or '—' }}</dd></div>
+    <div class="md:col-span-2"><dt class="font-medium text-gray-600">Cometido</dt><dd class="whitespace-pre-wrap">{{ requerimiento.cometido or '—' }}</dd></div>
+    <div class="md:col-span-2"><dt class="font-medium text-gray-600">Justificación</dt><dd class="whitespace-pre-wrap">{{ requerimiento.justificacion or '—' }}</dd></div>
+    {% if requerimiento.fecha_autorizacion %}
+    <div><dt class="font-medium text-gray-600">Autorizado por</dt><dd>{{ requerimiento.autorizador.full_name if requerimiento.autorizador else '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Fecha autorización</dt><dd>{{ requerimiento.fecha_autorizacion.strftime('%d-%m-%Y %H:%M') }}</dd></div>
+    {% endif %}
+  </dl>
+
+  {% if requerimiento.estado == 'SOLICITADO' %}
+  <div class="flex flex-wrap gap-3 mb-6">
+    <form method="POST" action="{{ url_for('expediente.requerimiento_autorizar', req_id=requerimiento.id) }}" class="flex gap-2 items-end">
+      <input type="text" name="decreto_delegacion" placeholder="Decreto de delegación (opcional)" class="border border-gray-300 rounded-md px-3 py-2 text-sm">
+      <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">Autorizar</button>
+    </form>
+    <form method="POST" action="{{ url_for('expediente.requerimiento_rechazar', req_id=requerimiento.id) }}" onsubmit="return confirm('¿Rechazar requerimiento?');">
+      <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium">Rechazar</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <h2 class="text-lg font-semibold text-gray-800 mb-3">CDPs asociados</h2>
+  {% if cdps %}
+  <ul class="divide-y divide-gray-100 mb-4">
+    {% for c in cdps %}
+    <li class="py-2 flex justify-between items-center text-sm">
+      <span><a href="{{ url_for('expediente.cdp_detail', cdp_id=c.id) }}" class="text-blue-600 hover:underline">{{ c.folio }}</a> — {{ '{:,.0f}'.format(c.monto) if c.monto else '—' }}</span>
+      <span class="text-gray-500">{{ c.estado }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-sm text-gray-500 mb-4">Sin CDPs registrados.</p>
+  {% endif %}
+
+  {% if contracts %}
+  <h2 class="text-lg font-semibold text-gray-800 mb-3">Contratos vinculados</h2>
+  <ul class="divide-y divide-gray-100">
+    {% for c in contracts %}
+    <li class="py-2 text-sm"><a href="{{ url_for('contract_builder.detail', contract_id=c.id) }}" class="text-blue-600 hover:underline">{{ c.contract_number }}</a> — {{ c.position_title }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="mt-6">
+    <a href="{{ url_for('expediente.requerimientos_list') }}" class="text-sm text-gray-600 hover:underline">← Volver al listado</a>
+  </div>
+</div>
+{% endblock %}

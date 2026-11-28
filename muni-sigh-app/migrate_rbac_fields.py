@@ -18,6 +18,17 @@ DEFAULT_PERMISSIONS = [
     ('view_contract', 'Ver contratos', 'contract'),
     ('delete_contract', 'Eliminar contratos', 'contract'),
     ('sign_contract', 'Firmar contratos', 'contract'),
+    # Escritura por sección (FASE 1)
+    ('write_provider_data', 'Escribir datos del prestador (personales/bancarios)', 'contract'),
+    ('write_contract_terms', 'Escribir condiciones del contrato (cargo, fechas, montos, modalidad)', 'contract'),
+    ('write_functions', 'Escribir funciones / cometido específico', 'contract'),
+    ('write_vistos', 'Escribir VISTOS específicos del prestador', 'contract'),
+    ('write_budget', 'Escribir presupuesto (cuenta, subprograma, centro de costo)', 'contract'),
+    ('write_decree_number', 'Numerar y fechar el decreto', 'contract'),
+    ('sign_mayor', 'Firmar como Alcalde', 'contract'),
+    ('sign_secretary', 'Firmar y numerar como Secretario Municipal', 'contract'),
+    ('sign_provider_assisted', 'Firmar por el prestador de forma asistida (OTP a su correo)', 'contract'),
+    ('change_status', 'Cambiar estado del contrato', 'contract'),
     # Decretos
     ('create_decree', 'Crear decretos/plantillas', 'decree'),
     ('edit_decree', 'Editar decretos/plantillas', 'decree'),
@@ -28,6 +39,9 @@ DEFAULT_PERMISSIONS = [
     ('manage_roles', 'Gestionar roles y permisos', 'user'),
     # Auditoría
     ('view_audit', 'Ver bitácora de auditoría', 'audit'),
+    # Antecedentes del prestador (FASE 2)
+    ('write_provider_documents', 'Subir documentos de antecedentes del prestador', 'provider'),
+    ('verify_provider_documents', 'Verificar/rechazar documentos de antecedentes', 'provider'),
 ]
 
 # Permisos eliminados del sistema (limpieza idempotente)
@@ -35,13 +49,21 @@ REMOVED_PERMISSIONS = ['approve_payment_lvl1', 'approve_payment_lvl2']
 
 # Asignación predeterminada de permisos a roles (rol -> nombres de permisos)
 DEFAULT_ROLE_PERMISSIONS = {
-    'SUPERADMIN': [p[0] for p in DEFAULT_PERMISSIONS],
+    'SUPERADMIN': [p[0] for p in DEFAULT_PERMISSIONS if not p[0].startswith('sign_')],
     'ADMIN_RRHH': ['create_contract', 'edit_contract', 'view_contract', 'create_decree', 'edit_decree',
-                   'manage_users', 'view_audit'],
-    'JEFE_DEPTO': ['view_contract', 'edit_contract', 'view_audit'],
-    'FINANZAS_CONTROL': ['view_contract', 'view_audit'],
+                   'manage_users', 'view_audit',
+                   'write_provider_data', 'write_contract_terms', 'write_functions', 'write_vistos',
+                   'sign_provider_assisted', 'change_status',
+                   'write_provider_documents', 'verify_provider_documents'],
+    'JEFE_DEPTO': ['view_contract', 'edit_contract', 'view_audit',
+                   'write_contract_terms', 'write_functions', 'write_vistos'],
+    'FINANZAS_CONTROL': ['view_contract', 'view_audit',
+                         'write_contract_terms', 'write_budget'],
     'AUDITOR': ['view_contract', 'view_audit'],
-    'ALCALDE': ['view_contract', 'sign_contract', 'sign_decree', 'view_audit'],
+    'ALCALDE': ['view_contract', 'sign_contract', 'sign_decree', 'view_audit',
+                'sign_mayor'],
+    'SECRETARIO_MUNICIPAL': ['view_contract', 'view_audit',
+                            'write_decree_number', 'sign_secretary'],
 }
 
 

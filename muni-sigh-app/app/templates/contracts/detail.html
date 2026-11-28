@@ -48,6 +48,12 @@
                 Descargar PDF
             </a>
 
+            {% if 'view_contract' in g.user_perms %}
+            <a href="{{ url_for('expediente.visacion_detail', contract_id=contract.id) }}"
+               class="inline-flex items-center px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-lg shadow transition">
+                Visacion
+            </a>
+            {% endif %}
             {% if 'edit_contract' in g.user_perms %}
             <a href="{{ url_for('contract_builder.edit', contract_id=contract.id) }}"
                class="inline-flex items-center px-4 py-2 bg-[#0F172A] hover:bg-[#1e293b] text-white text-xs font-bold rounded-lg shadow transition ring-1 ring-blue-200 ring-offset-1">

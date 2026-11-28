@@ -1,0 +1,323 @@
+# -*- coding: utf-8 -*-
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from datetime import datetime, date
+from werkzeug.utils import secure_filename
+import os
+
+from app import db
+from app.auth.utils import login_required, role_required, get_current_user
+from app.models.user import Department, User
+from app.models.requerimiento import Requerimiento
+from app.models.budget import BudgetCertificate
+from app.models.contract import Contract
+from app.models.visacion import Visacion, VisacionStage
+from app.services.audit_service import log_action
+
+expediente_bp = Blueprint('expediente', __name__, url_prefix='/expediente')
+
+
+# =============================================================================
+# REQUERIMIENTOS
+# =============================================================================
+@expediente_bp.route('/requerimientos')
+@login_required
+@role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+def requerimientos_list():
+    items = Requerimiento.query.order_by(Requerimiento.created_at.desc()).all()
+    return render_template('expediente/requerimientos_list.html', requerimientos=items)
+
+
+@expediente_bp.route('/requerimientos/nuevo', methods=['GET', 'POST'])
+@login_required
+@role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'SUPERADMIN')
+def requerimiento_create():
+    if request.method == 'POST':
+        try:
+            department_id = request.form.get('department_id') or None
+            cometido = (request.form.get('cometido') or '').strip()
+            perfil_requerido = (request.form.get('perfil_requerido') or '').strip()
+            plazo = (request.form.get('plazo') or '').strip()
+            monto_raw = (request.form.get('monto_estimado') or '').strip()
+            monto_estimado = float(monto_raw) if monto_raw else None
+            justificacion = (request.form.get('justificacion') or '').strip()
+            decreto_delegacion = (request.form.get('decreto_delegacion') or '').strip() or None
+
+            if not cometido:
+                flash('El cometido es obligatorio.', 'danger')
+                raise ValueError('cometido')
+
+            current_user = get_current_user()
+            r = Requerimiento(
+                department_id=int(department_id) if department_id else None,
+                solicitado_por=current_user.id if current_user else None,
+                cometido=cometido,
+                perfil_requerido=perfil_requerido or None,
+                plazo=plazo or None,
+                monto_estimado=monto_estimado,
+                justificacion=justificacion or None,
+                decreto_delegacion=decreto_delegacion,
+                estado='SOLICITADO',
+            )
+            db.session.add(r)
+            db.session.commit()
+
+            log_action('REQUERIMIENTO_CREATE', 'requerimiento', r.id, {
+                'department_id': department_id,
+                'monto_estimado': monto_estimado,
+            })
+            flash('Requerimiento creado correctamente.', 'success')
+            return redirect(url_for('expediente.requerimiento_detail', req_id=r.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error al crear requerimiento: {str(e)}', 'danger')
+
+    departments = Department.query.filter_by(is_active=1).all()
+    return render_template('expediente/requerimiento_form.html', departments=departments)
+
+
+@expediente_bp.route('/requerimientos/<int:req_id>')
+@login_required
+@role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+def requerimiento_detail(req_id):
+    r = Requerimiento.query.get_or_404(req_id)
+    cdps = BudgetCertificate.query.filter_by(requerimiento_id=r.id).order_by(BudgetCertificate.created_at.desc()).all()
+    contracts = Contract.query.filter_by(requerimiento_id=r.id).all() if hasattr(Contract, 'requerimiento_id') else []
+    return render_template('expediente/requerimiento_detail.html',
+                           requerimiento=r, cdps=cdps, contracts=contracts)
+
+
+@expediente_bp.route('/requerimientos/<int:req_id>/autorizar', methods=['POST'])
+@login_required
+@role_required('ALCALDE', 'ADMIN_RRHH', 'SUPERADMIN')
+def requerimiento_autorizar(req_id):
+    r = Requerimiento.query.get_or_404(req_id)
+    current_user = get_current_user()
+    if r.estado != 'SOLICITADO':
+        flash('El requerimiento no está en estado SOLICITADO.', 'warning')
+        return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
+    r.estado = 'AUTORIZADO'
+    r.autorizado_por = current_user.id if current_user else None
+    r.fecha_autorizacion = datetime.utcnow()
+    dd = (request.form.get('decreto_delegacion') or '').strip()
+    if dd:
+        r.decreto_delegacion = dd
+    db.session.commit()
+    log_action('REQUERIMIENTO_AUTORIZADO', 'requerimiento', r.id, {
+        'autorizado_por': r.autorizado_por,
+        'decreto_delegacion': r.decreto_delegacion,
+    })
+    flash('Requerimiento autorizado.', 'success')
+    return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
+
+
+@expediente_bp.route('/requerimientos/<int:req_id>/rechazar', methods=['POST'])
+@login_required
+@role_required('ALCALDE', 'ADMIN_RRHH', 'SUPERADMIN')
+def requerimiento_rechazar(req_id):
+    r = Requerimiento.query.get_or_404(req_id)
+    if r.estado != 'SOLICITADO':
+        flash('El requerimiento no está en estado SOLICITADO.', 'warning')
+        return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
+    r.estado = 'RECHAZADO'
+    r.autorizado_por = get_current_user().id if get_current_user() else None
+    r.fecha_autorizacion = datetime.utcnow()
+    db.session.commit()
+    log_action('REQUERIMIENTO_RECHAZADO', 'requerimiento', r.id, {})
+    flash('Requerimiento rechazado.', 'danger')
+    return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
+
+
+# =============================================================================
+# CDP (Certificados de Disponibilidad Presupuestaria)
+# =============================================================================
+@expediente_bp.route('/cdp')
+@login_required
+@role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN')
+def cdp_list():
+    items = BudgetCertificate.query.order_by(BudgetCertificate.created_at.desc()).all()
+    return render_template('expediente/cdp_list.html', cdps=items)
+
+
+@expediente_bp.route('/cdp/nuevo', methods=['GET', 'POST'])
+@login_required
+@role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'SUPERADMIN')
+def cdp_create():
+    if request.method == 'POST':
+        try:
+            folio = (request.form.get('folio') or '').strip()
+            emitido_por_unidad = (request.form.get('emitido_por_unidad') or '').strip()
+            fecha_str = (request.form.get('fecha') or '').strip()
+            fecha = datetime.strptime(fecha_str, '%Y-%m-%d').date() if fecha_str else None
+            monto_raw = (request.form.get('monto') or '').strip()
+            monto = float(monto_raw) if monto_raw else None
+            budget_account = (request.form.get('budget_account') or '').strip() or None
+            subtitulo = (request.form.get('subtitulo') or '').strip() or None
+            item = (request.form.get('item') or '').strip() or None
+            programa = (request.form.get('programa') or '').strip() or None
+            atestacion = 1 if request.form.get('atestacion_10pct') else 0
+            requerimiento_id = request.form.get('requerimiento_id') or None
+            contract_id = request.form.get('contract_id') or None
+
+            if not folio:
+                flash('El folio es obligatorio.', 'danger')
+                raise ValueError('folio')
+
+            pdf_path = None
+            if 'file' in request.files and request.files['file'].filename:
+                file = request.files['file']
+                if file.filename.rsplit('.', 1)[-1].lower() != 'pdf':
+                    flash('Solo se aceptan archivos PDF.', 'danger')
+                    raise ValueError('pdf')
+                filename = secure_filename(f"cdp_{folio}_{file.filename}")
+                filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+                file.save(filepath)
+                pdf_path = 'uploads/' + filename
+
+            cdp = BudgetCertificate(
+                folio=folio,
+                emitido_por_unidad=emitido_por_unidad or None,
+                fecha=fecha,
+                monto=monto,
+                budget_account=budget_account,
+                subtitulo=subtitulo,
+                item=item,
+                programa=programa,
+                pdf_path=pdf_path,
+                atestacion_10pct=atestacion,
+                estado='REGISTRADO',
+                requerimiento_id=int(requerimiento_id) if requerimiento_id else None,
+                contract_id=int(contract_id) if contract_id else None,
+            )
+            db.session.add(cdp)
+            db.session.commit()
+
+            log_action('CDP_CREATE', 'budget_certificate', cdp.id, {
+                'folio': folio,
+                'monto': monto,
+                'requerimiento_id': requerimiento_id,
+                'contract_id': contract_id,
+            })
+            flash('CDP registrado correctamente.', 'success')
+            return redirect(url_for('expediente.cdp_detail', cdp_id=cdp.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error al registrar CDP: {str(e)}', 'danger')
+
+    requerimientos = Requerimiento.query.filter_by(estado='AUTORIZADO').order_by(Requerimiento.created_at.desc()).all()
+    contracts = Contract.query.order_by(Contract.id.desc()).limit(50).all()
+    return render_template('expediente/cdp_form.html',
+                           requerimientos=requerimientos, contracts=contracts)
+
+
+@expediente_bp.route('/cdp/<int:cdp_id>')
+@login_required
+@role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN')
+def cdp_detail(cdp_id):
+    cdp = BudgetCertificate.query.get_or_404(cdp_id)
+    return render_template('expediente/cdp_detail.html', cdp=cdp)
+
+
+# =============================================================================
+# VISACIONES
+# =============================================================================
+@expediente_bp.route('/visacion/contrato/<int:contract_id>')
+@login_required
+@role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN', 'AUDITOR', 'JEFE_DEPTO')
+def visacion_detail(contract_id):
+    contract = Contract.query.get_or_404(contract_id)
+    stages = VisacionStage.query.filter_by(is_active=1).order_by(VisacionStage.stage_order).all()
+    history = Visacion.query.filter_by(contract_id=contract.id).order_by(Visacion.created_at.desc()).all()
+    # Map stage -> latest visacion
+    latest = {}
+    for v in Visacion.query.filter_by(contract_id=contract.id).order_by(Visacion.created_at).all():
+        latest[v.stage_id] = v
+    all_visado = all(latest.get(s.id) and latest[s.id].accion == 'VISAR' for s in stages) if stages else False
+    return render_template('expediente/visacion_detail.html',
+                           contract=contract, stages=stages, history=history,
+                           latest=latest, all_visado=all_visado)
+
+
+@expediente_bp.route('/visacion/contrato/<int:contract_id>/iniciar', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
+def visacion_iniciar(contract_id):
+    contract = Contract.query.get_or_404(contract_id)
+    if contract.status not in ('BORRADOR', 'CREADO_PARA_FIRMA', 'OBSERVADO'):
+        flash('No se puede iniciar visación en el estado actual.', 'warning')
+        return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+    contract.status = 'EN_VISACION'
+    current_user = get_current_user()
+    contract.last_modified_by_user_id = current_user.id if current_user else None
+    db.session.commit()
+    log_action('VISACION_INICIADA', 'contract', contract.id, {})
+    flash('Visación iniciada.', 'success')
+    return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+
+@expediente_bp.route('/visacion/contrato/<int:contract_id>/accion', methods=['POST'])
+@login_required
+def visacion_accion(contract_id):
+    contract = Contract.query.get_or_404(contract_id)
+    current_user = get_current_user()
+    if current_user is None:
+        flash('Sesión no válida.', 'danger')
+        return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+    stage_id = request.form.get('stage_id')
+    accion = (request.form.get('accion') or '').strip().upper()
+    observaciones = (request.form.get('observaciones') or '').strip()
+
+    if accion not in ('VISAR', 'OBSERVAR', 'RECHAZAR'):
+        flash('Acción inválida.', 'danger')
+        return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+    stage = VisacionStage.query.get(int(stage_id)) if stage_id and str(stage_id).isdigit() else None
+    if not stage or not stage.is_active:
+        flash('Etapa inválida.', 'danger')
+        return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+    # Permiso: rol de la etapa o SUPERADMIN/ADMIN_RRHH
+    allowed = False
+    if current_user.role == 'SUPERADMIN' or current_user.role == 'ADMIN_RRHH':
+        allowed = True
+    elif stage.role_name and current_user.role == stage.role_name:
+        allowed = True
+    elif stage.role_name is None:
+        allowed = True
+    if not allowed:
+        flash('Sin permiso para actuar en esta etapa.', 'danger')
+        return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+    v = Visacion(
+        contract_id=contract.id,
+        stage_id=stage.id,
+        user_id=current_user.id,
+        accion=accion,
+        observaciones=observaciones or None,
+    )
+    db.session.add(v)
+
+    if accion == 'VISAR':
+        # Si todas las etapas activas tienen VISAR, marcar VISADO
+        stages = VisacionStage.query.filter_by(is_active=1).all()
+        latest = {}
+        for vis in Visacion.query.filter_by(contract_id=contract.id).all():
+            latest[vis.stage_id] = vis.accion
+        latest[stage.id] = 'VISAR'
+        all_visado = all(latest.get(s.id) == 'VISAR' for s in stages)
+        if all_visado:
+            contract.status = 'VISADO'
+    elif accion == 'OBSERVAR':
+        contract.status = 'OBSERVADO'
+    elif accion == 'RECHAZAR':
+        contract.status = 'RECHAZADO'
+
+    contract.last_modified_by_user_id = current_user.id
+    db.session.commit()
+
+    log_action(f'VISACION_{accion}', 'contract', contract.id, {
+        'stage': stage.code,
+        'observaciones': observaciones,
+    })
+    flash(f'Etapa {stage.name}: {accion}.', 'success')
+    return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))

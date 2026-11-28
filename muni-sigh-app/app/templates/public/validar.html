@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Validación de Firma — SIGH-MUNI{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-10">
+    <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-6">
+        <h1 class="text-xl font-bold text-slate-800 mb-4">Validación de Firma Electrónica</h1>
+        {% if sig %}
+        <dl class="space-y-2 text-sm">
+            <div class="flex justify-between"><dt class="font-semibold text-slate-600">Código</dt><dd class="font-mono">{{ sig.validation_code }}</dd></div>
+            <div class="flex justify-between"><dt class="font-semibold text-slate-600">Firmante</dt><dd>{{ sig.signer_name }} ({{ sig.signer_rut }})</dd></div>
+            <div class="flex justify-between"><dt class="font-semibold text-slate-600">Rol</dt><dd>{{ sig.signer_role }}</dd></div>
+            <div class="flex justify-between"><dt class="font-semibold text-slate-600">Fecha</dt><dd>{{ sig.signed_at.strftime('%d-%m-%Y %H:%M') if sig.signed_at else '—' }}</dd></div>
+            <div class="flex justify-between"><dt class="font-semibold text-slate-600">Hash SHA-256</dt><dd class="font-mono text-[10px] break-all">{{ sig.document_hash_sha256 or sig.document_hash }}</dd></div>
+            <div class="flex justify-between"><dt class="font-semibold text-slate-600">Estado</dt><dd>{{ 'Válida' if sig.is_valid else 'Inválida' }}</dd></div>
+            <div class="flex justify-between"><dt class="font-semibold text-slate-600">Contrato</dt><dd>#{{ sig.contract_id }}</dd></div>
+        </dl>
+        {% else %}
+        <p class="text-sm text-red-600">No se encontró una firma con el código {{ codigo }}.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

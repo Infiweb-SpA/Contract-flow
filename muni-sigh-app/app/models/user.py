@@ -54,7 +54,8 @@ class User(db.Model):
 
     def has_permission(self, *perms):
         """Comprueba si el rol del usuario posee alguno de los permisos indicados."""
-        if self.role == 'SUPERADMIN':
+        # El bypass de SUPERADMIN no aplica a permisos de firma (sign_*)
+        if self.role == 'SUPERADMIN' and not any(p.startswith('sign_') for p in perms):
             return True
         try:
             from app.models.permission import RolePermission, Permission

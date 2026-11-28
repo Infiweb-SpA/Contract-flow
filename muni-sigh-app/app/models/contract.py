@@ -9,6 +9,7 @@ class Contract(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     provider_id = db.Column(db.Integer, db.ForeignKey('service_providers.id'), nullable=False)
     department_id = db.Column(db.Integer, db.ForeignKey('departments.id'), nullable=False)
+    requerimiento_id = db.Column(db.Integer, db.ForeignKey('requerimientos.id', ondelete='SET NULL'), nullable=True)
 
     # ── Trazabilidad: quién creó y modificó ──
     created_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
@@ -61,6 +62,9 @@ class Contract(db.Model):
     decrees = db.relationship('ContractDecree', backref='contract', cascade='all, delete-orphan', lazy=True,
                               order_by='ContractDecree.display_order')
 
+    # ── Expediente pre-contractual (FASE 4) ──
+    requerimiento = db.relationship('Requerimiento', foreign_keys=[requerimiento_id], lazy=True)
+
     # ── Firmas ágiles (rúbrica) con metadatos de validación ──
     signatures = db.relationship('ContractSignature', backref='contract', cascade='all, delete-orphan', lazy=True,
                                  order_by='ContractSignature.signed_at')
@@ -70,9 +74,15 @@ class Contract(db.Model):
         labels = {
             'BORRADOR': 'Borrador',
             'CREADO_PARA_FIRMA': 'Creado para Firma',
+            'EN_VISACION': 'En Visacion',
+            'VISADO': 'Visado',
+            'OBSERVADO': 'Observado',
+            'RECHAZADO': 'Rechazado',
             'INGRESADO': 'Ingresado',
-            'EN_EJECUCION': 'En Ejecución',
-            'FINALIZADO': 'Finalizado'
+            'EN_EJECUCION': 'En Ejecucion',
+            'FINALIZADO': 'Finalizado',
+            'EMITIDO': 'Emitido',
+            'FIRMADO_EXTERNO': 'Firmado Externo',
         }
         return labels.get(self.status, self.status)
 

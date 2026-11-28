@@ -23,6 +23,47 @@ contract_builder_bp = Blueprint('contract_builder', __name__, url_prefix='/contr
 
 
 # =============================================================================
+# HELPERS DE VALIDACIÓN
+# =============================================================================
+def _validate_rut_cl(rut):
+    """Valida RUT chileno (con o sin puntos/guion). Devuelve True/False."""
+    if not rut:
+        return False
+    s = rut.replace('.', '').replace(' ', '').upper()
+    if '-' not in s:
+        if len(s) < 2:
+            return False
+        s = s[:-1] + '-' + s[-1]
+    parts = s.split('-')
+    if len(parts) != 2:
+        return False
+    num, dv = parts[0], parts[1]
+    if not num.isdigit() or len(dv) != 1 or (not dv.isdigit() and dv != 'K'):
+        return False
+    # Módulo 11
+    reversed_digits = [int(d) for d in reversed(num)]
+    factors = [2, 3, 4, 5, 6, 7]
+    total = 0
+    for i, d in enumerate(reversed_digits):
+        total += d * factors[i % len(factors)]
+    remainder = 11 - (total % 11)
+    if remainder == 11:
+        calc_dv = '0'
+    elif remainder == 10:
+        calc_dv = 'K'
+    else:
+        calc_dv = str(remainder)
+    return calc_dv == dv
+
+
+def _months_between(start_date, end_date):
+    """Meses aproximados entre dos fechas (inclusive)."""
+    if not start_date or not end_date:
+        return 0
+    return (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month) + 1
+
+
+# =============================================================================
 # REGISTRY DE CANCELACIÓN OCR (thread-safe)
 # =============================================================================
 # Diccionario que almacena tokens de OCR en curso.
@@ -230,9 +271,11 @@ def create():
         try:
             provider_id = request.form.get('provider_id')
             department_id = request.form.get('department_id')
+            requerimiento_id = request.form.get('requerimiento_id')
             contract_number = request.form.get('contract_number', '').strip()
-            decline_number = request.form.get('decline_number', '').strip()
-            decline_date_str = request.form.get('decline_date')
+            # Numeración del decreto la asigna el Secretario (FASE 1.3): no se captura en create/edit
+            decline_number = ''
+            decline_date_str = None
             position_title = request.form.get('position_title', '').strip()
             program_name = request.form.get('program_name', '').strip()
             monthly_amount_gross = float(request.form.get('monthly_amount_gross', 0))
@@ -241,6 +284,25 @@ def create():
             end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
 
             decline_date = datetime.strptime(decline_date_str, '%Y-%m-%d').date() if decline_date_str else None
+
+            # ── Validaciones de fechas y montos ──
+            if not (start_date < end_date):
+                flash('La fecha de inicio debe ser anterior a la fecha de término.', 'danger')
+                raise ValueError('fecha_inicio_fin')
+            if end_date > datetime(start_date.year, 12, 31).date():
+                flash('La fecha de término no puede superar el 31-12 del año de inicio.', 'danger')
+                raise ValueError('fecha_fin_anio')
+            if monthly_amount_gross <= 0:
+                flash('El monto mensual debe ser mayor a 0.', 'danger')
+                raise ValueError('monto_mensual')
+            if total_contract_amount <= 0:
+                flash('El monto total debe ser mayor a 0.', 'danger')
+                raise ValueError('monto_total')
+            months = _months_between(start_date, end_date)
+            if months > 0:
+                expected = monthly_amount_gross * months
+                if expected > 0 and abs(total_contract_amount - expected) / expected > 0.05:
+                    flash(f'Advertencia: el monto total ({total_contract_amount:,.0f}) difiere en más de 5% del monto mensual × meses ({expected:,.0f}).', 'warning')
 
             # ── Nuevos campos (estructura Freire) ──
             contract_date_str = request.form.get('contract_date')
@@ -257,17 +319,28 @@ def create():
             except (TypeError, ValueError):
                 hours_weekly = None
             total_amount_words = request.form.get('total_amount_words', '').strip() or None
-            # ── Firmas del decreto (dataURL PNG dibujado en el modal) ──
-            MAX_SIG_LEN = 300000
-            mayor_signature = (request.form.get('mayor_signature') or '').strip()[:MAX_SIG_LEN] or None
-            secretary_signature = (request.form.get('secretary_signature') or '').strip()[:MAX_SIG_LEN] or None
+            # ── Firmas libres eliminadas (FASE 1.4): se registran vía OTP/ContractSignature ──
+            mayor_signature = None
+            secretary_signature = None
 
             # ── Trazabilidad: registrar quién crea ──
             current_user = get_current_user()
 
+            # ── Whitelist de campos por permisos (FASE 1.2) ──
+            if not (current_user and current_user.has_permission('write_budget')):
+                budget_account = None
+                sub_program = None
+                cost_center = None
+            if not (current_user and current_user.has_permission('write_provider_data')):
+                provider_address = None
+                provider_comuna = None
+                hours_weekly = None
+                total_amount_words = None
+
             new_contract = Contract(
                 provider_id=provider_id,
                 department_id=department_id,
+                requerimiento_id=int(requerimiento_id) if (requerimiento_id and str(requerimiento_id).isdigit()) else None,
                 creation_type='CREADO',
                 contract_number=contract_number,
                 decline_number=decline_number,
@@ -296,19 +369,23 @@ def create():
             db.session.add(new_contract)
             db.session.flush()
 
-            functions = request.form.getlist('functions[]')
-            for index, func_desc in enumerate(functions, start=1):
-                clean_desc = func_desc.strip()
-                if clean_desc:
-                    func = ContractFunction(
-                        contract_id=new_contract.id,
-                        function_order=index,
-                        function_description=clean_desc
-                    )
-                    db.session.add(func)
+            if current_user and current_user.has_permission('write_functions'):
+                functions = request.form.getlist('functions[]')
+                for index, func_desc in enumerate(functions, start=1):
+                    clean_desc = func_desc.strip()
+                    if clean_desc:
+                        func = ContractFunction(
+                            contract_id=new_contract.id,
+                            function_order=index,
+                            function_description=clean_desc
+                        )
+                        db.session.add(func)
 
             # ── Decretos y Antecedentes Previos (VISTOS) ──
-            tpl_count, manual_count = _save_contract_decrees(new_contract)
+            if current_user and current_user.has_permission('write_vistos'):
+                tpl_count, manual_count = _save_contract_decrees(new_contract)
+            else:
+                tpl_count, manual_count = 0, 0
 
             db.session.commit()
 
@@ -411,49 +488,80 @@ def edit(contract_id):
 
     if request.method == 'POST':
         try:
-            contract.contract_number = request.form.get('contract_number', '').strip()
-            contract.decline_number = request.form.get('decline_number', '').strip()
+            _cu = get_current_user()
+            _can_terms = _cu and _cu.has_permission('write_contract_terms')
+            _can_status = _cu and _cu.has_permission('change_status')
+
+            if _can_terms:
+                contract.contract_number = request.form.get('contract_number', '').strip()
+                contract.position_title = request.form.get('position_title', '').strip()
+                contract.program_name = request.form.get('program_name', '').strip()
+                contract.monthly_amount_gross = float(request.form.get('monthly_amount_gross', 0))
+                contract.total_contract_amount = float(request.form.get('total_contract_amount', 0))
+                contract.start_date = datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date()
+                contract.end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
+            # decline_number/decline_date managed by Secretary (read-only here)
             decline_date_str = request.form.get('decline_date')
-            contract.decline_date = datetime.strptime(decline_date_str, '%Y-%m-%d').date() if decline_date_str else None
-            contract.position_title = request.form.get('position_title', '').strip()
-            contract.program_name = request.form.get('program_name', '').strip()
-            contract.monthly_amount_gross = float(request.form.get('monthly_amount_gross', 0))
-            contract.total_contract_amount = float(request.form.get('total_contract_amount', 0))
-            contract.start_date = datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date()
-            contract.end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
-            contract.status = request.form.get('status', 'BORRADOR')
+            if _can_status:
+                contract.status = request.form.get('status', contract.status or 'BORRADOR')
+
+            # ── Validaciones de fechas y montos ──
+            if not (contract.start_date < contract.end_date):
+                flash('La fecha de inicio debe ser anterior a la fecha de término.', 'danger')
+                raise ValueError('fecha_inicio_fin')
+            if contract.end_date > datetime(contract.start_date.year, 12, 31).date():
+                flash('La fecha de término no puede superar el 31-12 del año de inicio.', 'danger')
+                raise ValueError('fecha_fin_anio')
+            if contract.monthly_amount_gross <= 0:
+                flash('El monto mensual debe ser mayor a 0.', 'danger')
+                raise ValueError('monto_mensual')
+            if contract.total_contract_amount <= 0:
+                flash('El monto total debe ser mayor a 0.', 'danger')
+                raise ValueError('monto_total')
+            months = _months_between(contract.start_date, contract.end_date)
+            if months > 0:
+                expected = contract.monthly_amount_gross * months
+                if expected > 0 and abs(contract.total_contract_amount - expected) / expected > 0.05:
+                    flash(f'Advertencia: el monto total ({contract.total_contract_amount:,.0f}) difiere en más de 5% del monto mensual × meses ({expected:,.0f}).', 'warning')
 
             contract_date_str = request.form.get('contract_date')
-            contract.contract_date = datetime.strptime(contract_date_str, '%Y-%m-%d').date() if contract_date_str else None
-            contract.budget_account = request.form.get('budget_account', '').strip() or None
-            contract.sub_program = request.form.get('sub_program', '').strip() or None
-            contract.cost_center = request.form.get('cost_center', '').strip() or None
-            contract.payment_modality = request.form.get('payment_modality', 'MENSUAL_FIJO').strip()
-            contract.provider_address = request.form.get('provider_address', '').strip() or None
-            contract.provider_comuna = request.form.get('provider_comuna', '').strip() or None
-            try:
-                contract.hours_weekly = int(request.form.get('hours_weekly')) or None
-            except (TypeError, ValueError):
-                contract.hours_weekly = None
-            contract.total_amount_words = request.form.get('total_amount_words', '').strip() or None
-            # ── Firmas del decreto (dataURL PNG dibujado en el modal) ──
-            MAX_SIG_LEN = 300000
-            contract.mayor_signature = (request.form.get('mayor_signature') or '').strip()[:MAX_SIG_LEN] or None
-            contract.secretary_signature = (request.form.get('secretary_signature') or '').strip()[:MAX_SIG_LEN] or None
+            if _can_terms:
+                contract.contract_date = datetime.strptime(contract_date_str, '%Y-%m-%d').date() if contract_date_str else None
+                contract.payment_modality = request.form.get('payment_modality', 'MENSUAL_FIJO').strip()
+
+            _can_budget = _cu and _cu.has_permission('write_budget')
+            if _can_budget:
+                contract.budget_account = request.form.get('budget_account', '').strip() or None
+                contract.sub_program = request.form.get('sub_program', '').strip() or None
+                contract.cost_center = request.form.get('cost_center', '').strip() or None
+
+            _can_provider = _cu and _cu.has_permission('write_provider_data')
+            if _can_provider:
+                contract.provider_address = request.form.get('provider_address', '').strip() or None
+                contract.provider_comuna = request.form.get('provider_comuna', '').strip() or None
+                try:
+                    contract.hours_weekly = int(request.form.get('hours_weekly')) or None
+                except (TypeError, ValueError):
+                    contract.hours_weekly = None
+                # total_amount_words ya se asigna condicionadamente arriba
+            # ── Firmas libres eliminadas (FASE 1.4) ──
+            # (se conservan las firmas existentes; no se sobrescriben desde el formulario)
 
             current_user = get_current_user()
             contract.last_modified_by_user_id = current_user.id if current_user else None
 
-            ContractFunction.query.filter_by(contract_id=contract.id).delete()
-            functions = request.form.getlist('functions[]')
-            for index, func_desc in enumerate(functions, start=1):
-                clean_desc = func_desc.strip()
-                if clean_desc:
-                    db.session.add(ContractFunction(
-                        contract_id=contract.id,
-                        function_order=index,
-                        function_description=clean_desc
-                    ))
+            _cu_edit = get_current_user()
+            if _cu_edit and _cu_edit.has_permission('write_functions'):
+                ContractFunction.query.filter_by(contract_id=contract.id).delete()
+                functions = request.form.getlist('functions[]')
+                for index, func_desc in enumerate(functions, start=1):
+                    clean_desc = func_desc.strip()
+                    if clean_desc:
+                        db.session.add(ContractFunction(
+                            contract_id=contract.id,
+                            function_order=index,
+                            function_description=clean_desc
+                        ))
 
             # ── Decretos y Antecedentes Previos (VISTOS) ──
             tpl_count, manual_count = _save_contract_decrees(contract)
@@ -543,12 +651,12 @@ def download_pdf(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/otp/request', methods=['POST'])
 @login_required
-@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE')
+@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE', 'SECRETARIO_MUNICIPAL')
 def request_contract_otp(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json(silent=True) or {}
     signer_kind = (data.get('signer_kind') or '').strip().upper()
-    if signer_kind not in ('USER', 'ALCALDE', 'PROVIDER'):
+    if signer_kind not in ('USER', 'ALCALDE', 'PROVIDER', 'SECRETARY'):
         return jsonify({'success': False, 'message': 'Tipo de firmante inválido.'}), 400
 
     current_user = get_current_user()
@@ -559,17 +667,29 @@ def request_contract_otp(contract_id):
         email = current_user.email
         label = 'firma de documento'
     elif signer_kind == 'ALCALDE':
+        if not current_user.has_permission('sign_mayor'):
+            return jsonify({'success': False, 'message': 'Sin permiso para firmar como Alcalde.'}), 403
         alcalde = User.query.filter_by(role='ALCALDE', is_active=1).first()
         if not alcalde or not alcalde.email:
             return jsonify({'success': False, 'message': 'No hay un usuario Alcalde activo con correo configurado.'}), 400
         email = alcalde.email
         label = 'firma del Alcalde'
-    else:
+    elif signer_kind == 'PROVIDER':
+        if not current_user.has_permission('sign_provider_assisted'):
+            return jsonify({'success': False, 'message': 'Sin permiso para firmar por el prestador.'}), 403
         provider = contract.provider
         if not provider or not provider.email:
             return jsonify({'success': False, 'message': 'El prestador no tiene correo registrado. Debe actualizar sus datos.'}), 400
         email = provider.email
         label = 'firma del prestador (honorario)'
+    else:  # SECRETARY
+        if not current_user.has_permission('sign_secretary'):
+            return jsonify({'success': False, 'message': 'Sin permiso para firmar como Secretario.'}), 403
+        secretary = User.query.filter_by(role='SECRETARIO_MUNICIPAL', is_active=1).first()
+        if not secretary or not secretary.email:
+            return jsonify({'success': False, 'message': 'No hay un usuario Secretario Municipal activo con correo configurado.'}), 400
+        email = secretary.email
+        label = 'firma del Secretario Municipal'
 
     purpose = f'CONTRACT_SIGN_{signer_kind}'
     request_uuid, code = request_otp(
@@ -719,7 +839,7 @@ def sign_contract(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/sign-mayor', methods=['POST'])
 @login_required
-@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE')
+@role_required('ALCALDE', 'SUPERADMIN')
 def sign_mayor(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json(silent=True) or {}
@@ -733,6 +853,11 @@ def sign_mayor(contract_id):
     current_user = get_current_user()
     if current_user is None:
         return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
+    if not current_user.has_permission('sign_mayor'):
+        return jsonify({'success': False, 'message': 'Sin permiso para firmar como Alcalde.'}), 403
+    # Orden forzado: prestador -> Alcalde
+    if not ContractSignature.query.filter_by(contract_id=contract.id, signer_kind='PROVIDER', is_valid=True).first():
+        return jsonify({'success': False, 'message': 'Se requiere la firma del prestador antes de la firma del Alcalde.'}), 400
 
     if not signature:
         return jsonify({'success': False, 'message': 'Por favor ingresar firma.'}), 400
@@ -817,7 +942,7 @@ def sign_mayor(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/sign-provider', methods=['POST'])
 @login_required
-@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE')
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
 def sign_provider(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json(silent=True) or {}
@@ -831,6 +956,8 @@ def sign_provider(contract_id):
     current_user = get_current_user()
     if current_user is None:
         return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
+    if not current_user.has_permission('sign_provider_assisted'):
+        return jsonify({'success': False, 'message': 'Sin permiso para firmar por el prestador.'}), 403
 
     provider = contract.provider
     if not provider or not provider.email:
@@ -906,6 +1033,173 @@ def sign_provider(contract_id):
         'validation_code': sig.validation_code,
         'signed_at': signed_at.isoformat(),
     })
+
+
+# =============================================================================
+# FIRMA DEL SECRETARIO MUNICIPAL (OTP + numeración del decreto)
+# =============================================================================
+@contract_builder_bp.route('/<int:contract_id>/sign-secretary', methods=['POST'])
+@login_required
+@role_required('SECRETARIO_MUNICIPAL', 'SUPERADMIN')
+def sign_secretary(contract_id):
+    contract = Contract.query.get_or_404(contract_id)
+    data = request.get_json(silent=True) or {}
+    if not data and request.form:
+        data = request.form.to_dict()
+
+    signature = (data.get('signature') or data.get('signature_image') or data.get('signature_data') or '').strip()
+    request_uuid = (data.get('request_uuid') or data.get('otp_request_uuid') or '').strip()
+    otp_code = (data.get('otp_code') or data.get('code') or '').strip()
+
+    current_user = get_current_user()
+    if current_user is None:
+        return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
+    if not current_user.has_permission('sign_secretary'):
+        return jsonify({'success': False, 'message': 'Sin permiso para firmar como Secretario.'}), 403
+    # Orden forzado: Alcalde -> Secretario
+    if not ContractSignature.query.filter_by(contract_id=contract.id, signer_kind='MAYOR', is_valid=True).first():
+        return jsonify({'success': False, 'message': 'Se requiere la firma del Alcalde antes de la firma del Secretario.'}), 400
+
+    secretary = User.query.filter_by(role='SECRETARIO_MUNICIPAL', is_active=1).first()
+    if not secretary:
+        return jsonify({'success': False, 'message': 'No hay un usuario Secretario Municipal activo.'}), 400
+
+    # Gate: kit mínimo de antecedentes verificado (FASE 2.3)
+    if contract.provider_id:
+        from app.models.provider import kit_express_ok
+        ok, missing = kit_express_ok(contract.provider_id)
+        if not ok:
+            return jsonify({'success': False, 'message': 'No se puede emitir el decreto: falta verificar el kit mínimo de antecedentes (' + ', '.join(missing) + ').'}), 400
+
+    if not signature:
+        return jsonify({'success': False, 'message': 'Por favor ingresar firma.'}), 400
+    if not request_uuid or not otp_code:
+        return jsonify({'success': False, 'message': 'Se requiere código de verificación (OTP).'}), 400
+
+    ok, vc, err = verify_otp(request_uuid, otp_code)
+    if not ok:
+        return jsonify({'success': False, 'message': err or 'Código inválido.'}), 400
+    if not vc or vc.purpose != 'CONTRACT_SIGN_SECRETARY' or vc.entity_type != 'contract' or vc.entity_id != contract.id:
+        return jsonify({'success': False, 'message': 'El código no corresponde a esta firma.'}), 400
+    if (vc.email or '').lower() != (secretary.email or '').lower():
+        return jsonify({'success': False, 'message': 'El código no corresponde al Secretario.'}), 400
+
+    # Numeración del decreto
+    decline_number = (data.get('decline_number') or '').strip()
+    decline_date_str = (data.get('decline_date') or '').strip()
+    if not decline_number:
+        year = datetime.now().year
+        count = Contract.query.filter(Contract.decline_number.isnot(None)).count() + 1
+        decline_number = f'DEC-{year}-{count:04d}'
+    if decline_date_str:
+        try:
+            decline_date = datetime.strptime(decline_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            decline_date = datetime.now().date()
+    else:
+        decline_date = datetime.now().date()
+
+    MAX_SIG_LEN = 300000
+    ip = request.headers.get('X-Forwarded-For', request.remote_addr or '')
+    if ',' in ip:
+        ip = ip.split(',')[0].strip()
+    user_agent = request.headers.get('User-Agent', '') or data.get('user_agent', '')
+    signed_at = datetime.utcnow()
+    doc_hash = None
+    try:
+        from app.services.pdf_generator import generate_contract_html
+        doc_html = generate_contract_html(contract)
+        doc_hash = hashlib.sha256(doc_html.encode('utf-8')).hexdigest()
+    except Exception:
+        doc_hash = hashlib.sha256(str(contract.id).encode('utf-8')).hexdigest()
+
+    sig = ContractSignature(
+        contract_id=contract.id,
+        user_id=secretary.id,
+        operator_user_id=current_user.id,
+        signer_kind='SECRETARY',
+        signer_rut=secretary.rut,
+        signer_name=secretary.full_name,
+        signer_role='SECRETARIO_MUNICIPAL',
+        signer_email=secretary.email,
+        verification_code_id=vc.id if vc else None,
+        otp_verified_at=vc.used_at if vc else None,
+        signed_at=signed_at,
+        ip_address=ip,
+        ip=ip,
+        user_agent=user_agent,
+        device_type=data.get('device_type') or 'Desktop',
+        document_hash=doc_hash,
+        document_hash_sha256=doc_hash,
+        signature_image=signature or None,
+        signature_data=signature or None,
+        validation_code='CF-' + uuid.uuid4().hex[:12].upper(),
+        is_valid=True,
+    )
+    db.session.add(sig)
+    contract.decline_number = decline_number
+    contract.decline_date = decline_date
+    contract.status = 'EMITIDO'
+    contract.last_modified_by_user_id = current_user.id
+    if signature:
+        contract.secretary_signature = signature[:MAX_SIG_LEN]
+    db.session.commit()
+
+    log_action('DECREE_ISSUED', 'contract', contract.id, {
+        'decline_number': decline_number,
+        'decline_date': decline_date.isoformat(),
+        'signer_name': secretary.full_name,
+        'validation_code': sig.validation_code,
+    })
+    log_action('SIGNATURE_SECRETARY', 'contract', contract.id, {
+        'signer_name': secretary.full_name,
+        'signer_rut': secretary.rut,
+        'validation_code': sig.validation_code,
+    })
+
+    return jsonify({
+        'success': True,
+        'message': 'Decreto numerado y firmado exitosamente.',
+        'validation_code': sig.validation_code,
+        'decline_number': decline_number,
+        'decline_date': decline_date.isoformat(),
+        'signed_at': signed_at.isoformat(),
+    })
+
+
+# =============================================================================
+# INGESTA FEA EXTERNA (documento firmado fuera del sistema)
+# =============================================================================
+@contract_builder_bp.route('/<int:contract_id>/upload-fea', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
+def upload_fea(contract_id):
+    contract = Contract.query.get_or_404(contract_id)
+    if 'file' not in request.files or request.files['file'].filename == '':
+        flash('Debe adjuntar el PDF firmado.', 'danger')
+        return redirect(url_for('contract_builder.detail', contract_id=contract_id))
+    file = request.files['file']
+    if not (file.filename.rsplit('.', 1)[-1].lower() == 'pdf'):
+        flash('Solo se aceptan archivos PDF.', 'danger')
+        return redirect(url_for('contract_builder.detail', contract_id=contract_id))
+    filename = secure_filename(f"fea_{contract_id}_{file.filename}")
+    filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+    file.save(filepath)
+    # Hash del PDF externo
+    try:
+        with open(filepath, 'rb') as f:
+            doc_hash = hashlib.sha256(f.read()).hexdigest()
+    except Exception:
+        doc_hash = None
+    contract.status = 'FIRMADO_EXTERNO'
+    contract.last_modified_by_user_id = get_current_user().id if get_current_user() else None
+    db.session.commit()
+    log_action('FEA_UPLOADED', 'contract', contract.id, {
+        'file': filename,
+        'document_hash': doc_hash,
+    })
+    flash('Documento firmado externamente (FEA) registrado.', 'success')
+    return redirect(url_for('contract_builder.detail', contract_id=contract_id))
 
 
 # =============================================================================
@@ -1025,6 +1319,16 @@ def upload_external():
             monthly_amount_gross = float(request.form.get('monthly_amount_gross', 0))
             start_date = datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date()
             end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
+
+            if not (start_date < end_date):
+                flash('La fecha de inicio debe ser anterior a la fecha de término.', 'danger')
+                return redirect(request.url)
+            if end_date > datetime(start_date.year, 12, 31).date():
+                flash('La fecha de término no puede superar el 31-12 del año de inicio.', 'danger')
+                return redirect(request.url)
+            if monthly_amount_gross <= 0:
+                flash('El monto mensual debe ser mayor a 0.', 'danger')
+                return redirect(request.url)
 
             if 'contract_pdf' not in request.files:
                 flash('Debe adjuntar el PDF del contrato.', 'danger')
@@ -1633,6 +1937,12 @@ def quick_add_provider():
     try:
         data = request.get_json()
         rut = data.get('rut', '').strip()
+        email = (data.get('email') or '').strip()
+
+        if not _validate_rut_cl(rut):
+            return jsonify({'success': False, 'message': 'El RUT ingresado no es válido.'}), 400
+        if not email:
+            return jsonify({'success': False, 'message': 'El correo del prestador es obligatorio para la firma OTP.'}), 400
 
         existing = ServiceProvider.query.filter_by(rut=rut).first()
         if existing:

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Visacion - Contrato {{ contract.contract_number }}{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Visacion - Contrato {{ contract.contract_number }}</h1>
+    <span class="px-3 py-1 rounded text-sm font-medium bg-gray-100 text-gray-700">{{ contract.status_label }}</span>
+  </div>
+
+  <div class="mb-6">
+    <p class="text-sm text-gray-600 mb-2">Estado actual del contrato: <strong>{{ contract.status_label }}</strong></p>
+    {% if contract.status in ('BORRADOR','CREADO_PARA_FIRMA','OBSERVADO') %}
+    <form method="POST" action="{{ url_for('expediente.visacion_iniciar', contract_id=contract.id) }}">
+      <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">Iniciar visacion</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <h2 class="text-lg font-semibold text-gray-800 mb-3">Etapas</h2>
+  <div class="space-y-3 mb-6">
+    {% for s in stages %}
+    {% set v = latest.get(s.id) %}
+    <div class="border border-gray-200 rounded-lg p-4">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <span class="font-semibold text-gray-800">{{ s.name }}</span>
+          <span class="text-xs text-gray-500 ml-2">({{ s.code }})</span>
+        </div>
+        <span class="text-xs font-medium px-2 py-1 rounded
+          {% if v and v.accion == 'VISAR' %}bg-green-100 text-green-700
+          {% elif v and v.accion == 'OBSERVAR' %}bg-yellow-100 text-yellow-700
+          {% elif v and v.accion == 'RECHAZAR' %}bg-red-100 text-red-700
+          {% else %}bg-gray-100 text-gray-600{% endif %}">
+          {{ v.accion if v else 'Pendiente' }}
+        </span>
+      </div>
+      {% if v %}
+      <p class="text-xs text-gray-500 mb-2">Por: {{ v.user.full_name if v.user else '—' }} — {{ v.created_at.strftime('%d-%m-%Y %H:%M') if v.created_at else '' }}</p>
+      {% if v.observaciones %}<p class="text-sm text-gray-700 mb-2">{{ v.observaciones }}</p>{% endif %}
+      {% endif %}
+
+      {% if contract.status == 'EN_VISACION' %}
+      <form method="POST" action="{{ url_for('expediente.visacion_accion', contract_id=contract.id) }}" class="flex flex-wrap gap-2 items-end">
+        <input type="hidden" name="stage_id" value="{{ s.id }}">
+        <textarea name="observaciones" rows="2" placeholder="Observaciones (opcional)" class="flex-1 min-w-[200px] border border-gray-300 rounded-md px-3 py-2 text-sm"></textarea>
+        <button type="submit" name="accion" value="VISAR" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-md text-xs font-medium">Visar</button>
+        <button type="submit" name="accion" value="OBSERVAR" class="bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-2 rounded-md text-xs font-medium">Observar</button>
+        <button type="submit" name="accion" value="RECHAZAR" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-xs font-medium">Rechazar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if all_visado %}
+  <div class="mb-6 p-3 bg-green-50 border border-green-200 rounded text-sm text-green-700">Todas las etapas han sido visadas. El contrato esta VISADO.</div>
+  {% endif %}
+
+  <h2 class="text-lg font-semibold text-gray-800 mb-3">Historial</h2>
+  {% if history %}
+  <ul class="divide-y divide-gray-100">
+    {% for h in history %}
+    <li class="py-2 text-sm">
+      <span class="font-medium">{{ h.stage.name if h.stage else '—' }}</span> — {{ h.accion }}
+      {% if h.user %} por {{ h.user.full_name }}{% endif %}
+      <span class="text-gray-500 text-xs ml-2">{{ h.created_at.strftime('%d-%m-%Y %H:%M') if h.created_at else '' }}</span>
+      {% if h.observaciones %}<div class="text-gray-600 text-xs mt-1">{{ h.observaciones }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-sm text-gray-500">Sin acciones registradas.</p>
+  {% endif %}
+
+  <div class="mt-6">
+    <a href="{{ url_for('contract_builder.detail', contract_id=contract.id) }}" class="text-sm text-gray-600 hover:underline">Volver al contrato</a>
+  </div>
+</div>
+{% endblock %}

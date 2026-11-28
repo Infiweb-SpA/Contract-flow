@@ -514,8 +514,8 @@
                                         <button type="button" id="secretary_signature_remove_btn" onclick="clearSignatureEntry('secretary')" class="hidden mt-1.5 text-[10px] text-red-500 hover:text-red-700 font-semibold">Quitar firma</button>
                                     </div>
                                 </div>
-                                <input type="hidden" name="mayor_signature" id="mayor_signature" value="{{ decree_mayor_signature or '' }}">
-                                <input type="hidden" name="secretary_signature" id="secretary_signature" value="">
+                                <input type="hidden" id="mayor_signature" value="{{ decree_mayor_signature or '' }}">
+                                <input type="hidden" id="secretary_signature" value="">
                                 <p class="microcopy mt-2">Dibuje la firma con el mouse o el dedo; quedará guardada sobre la línea de firma del Decreto. El Secretario Municipal firma sin nombre (igual que en el documento real).</p>
                             </div>
                         </div>
@@ -551,14 +551,14 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">N° Decreto Alcaldicio</label>
-                                        <input type="text" name="decline_number" id="decline_number" placeholder="Ej: DEC-1042"
-                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-white input-institucional placeholder:text-slate-400 preview-trigger">
-                                        <p class="microcopy mt-1">Resolución que aprueba la contratación</p>
+                                        <input type="text" id="decline_number" placeholder="Asignado por el Secretario Municipal" readonly
+                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-slate-100 text-slate-500 input-institucional preview-trigger">
+                                        <p class="microcopy mt-1">Resolución que aprueba la contratación (solo lectura; la numera el Secretario)</p>
                                     </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Fecha Decreto</label>
-                                        <input type="date" name="decline_date" id="decline_date"
-                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-white input-institucional text-slate-600 preview-trigger">
+                                        <input type="date" id="decline_date" readonly
+                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-slate-100 text-slate-500 input-institucional preview-trigger">
                                     </div>
                                 </div>
                             </div>
@@ -650,6 +650,7 @@
                                         <input type="number" name="hours_weekly" id="hours_weekly" value="44" min="1" max="60"
                                             class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-white input-institucional preview-trigger">
                                         <p class="microcopy mt-1">"con una jornada de ___ horas semanales" (DECRETO, punto 1)</p>
+                                        <p class="microcopy mt-1 text-amber-600">Advertencia: una jornada fija puede ser indicio de subordinación laboral; se conserva como práctica local parametrizable.</p>
                                     </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Monto Total en Palabras</label>

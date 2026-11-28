@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}CDP{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Certificados de Disponibilidad Presupuestaria (CDP)</h1>
+    <a href="{{ url_for('expediente.cdp_create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">+ Nuevo CDP</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600">
+        <tr>
+          <th class="px-4 py-2 text-left">Folio</th>
+          <th class="px-4 py-2 text-left">Unidad emisora</th>
+          <th class="px-4 py-2 text-left">Fecha</th>
+          <th class="px-4 py-2 text-left">Monto</th>
+          <th class="px-4 py-2 text-left">Cuenta</th>
+          <th class="px-4 py-2 text-left">Estado</th>
+          <th class="px-4 py-2 text-left">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for c in cdps %}
+        <tr>
+          <td class="px-4 py-2 font-mono">{{ c.folio }}</td>
+          <td class="px-4 py-2">{{ c.emitido_por_unidad or '—' }}</td>
+          <td class="px-4 py-2">{{ c.fecha.strftime('%d-%m-%Y') if c.fecha else '—' }}</td>
+          <td class="px-4 py-2">{{ '{:,.0f}'.format(c.monto) if c.monto else '—' }}</td>
+          <td class="px-4 py-2">{{ c.budget_account or '—' }}</td>
+          <td class="px-4 py-2">{{ c.estado }}</td>
+          <td class="px-4 py-2">
+            <a href="{{ url_for('expediente.cdp_detail', cdp_id=c.id) }}" class="text-blue-600 hover:underline">Ver</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="px-4 py-6 text-center text-gray-500">Sin CDPs registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

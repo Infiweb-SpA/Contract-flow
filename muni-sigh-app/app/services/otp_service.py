@@ -1,6 +1,7 @@
 # app/services/otp_service.py
 import secrets
 import uuid
+import time
 from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import current_app, request
@@ -31,6 +32,24 @@ def _otp_length():
         return 6
 
 
+# Rate limiting en memoria (por IP + propósito + entidad)
+_RATE_STORE = {}
+_RATE_MAX = 5
+_RATE_WINDOW = 600  # segundos
+
+
+def _rate_limit_ok(key):
+    now = time.time()
+    window_start = now - _RATE_WINDOW
+    hits = [t for t in _RATE_STORE.get(key, []) if t > window_start]
+    if len(hits) >= _RATE_MAX:
+        _RATE_STORE[key] = hits
+        return False
+    hits.append(now)
+    _RATE_STORE[key] = hits
+    return True
+
+
 def generate_code():
     length = _otp_length()
     # Evitar códigos con ceros a la izquierda: generar número de `length` dígitos
@@ -48,6 +67,18 @@ def request_otp(email, purpose, entity_type=None, entity_id=None,
     """
     email = (email or '').strip().lower()
     if not email:
+        return None, None
+
+    ip = None
+    try:
+        ip = request.headers.get('X-Forwarded-For', request.remote_addr or '')
+        if ',' in ip:
+            ip = ip.split(',')[0].strip()
+    except RuntimeError:
+        pass
+
+    key = (ip or 'unknown', purpose, entity_type, entity_id)
+    if not _rate_limit_ok(key):
         return None, None
 
     # Invalidar códigos activos previos
@@ -90,6 +121,14 @@ def request_otp(email, purpose, entity_type=None, entity_id=None,
     db.session.add(vc)
     db.session.commit()
 
+    try:
+        from app.services.audit_service import log_action
+        log_action('OTP_REQUESTED', entity_type or 'verification_code', entity_id, {
+            'email': email, 'purpose': purpose, 'signer_kind': signer_kind,
+        }, user_id=created_by_user_id)
+    except Exception:
+        pass
+
     send_otp_email(to=email, code=code, purpose_label=purpose_label,
                    expires_minutes=_expiry_minutes())
 
@@ -125,11 +164,25 @@ def verify_otp(request_uuid, code):
 
     if not check_password_hash(vc.code_hash, str(code).strip()):
         db.session.commit()
+        try:
+            from app.services.audit_service import log_action
+            log_action('OTP_FAILED', vc.entity_type or 'verification_code', vc.entity_id, {
+                'email': vc.email, 'purpose': vc.purpose, 'reason': 'codigo_incorrecto',
+            }, user_id=vc.created_by_user_id)
+        except Exception:
+            pass
         return False, vc, "Código incorrecto."
 
     vc.used_at = datetime.utcnow()
     vc.is_valid = False
     db.session.commit()
+    try:
+        from app.services.audit_service import log_action
+        log_action('OTP_VERIFIED', vc.entity_type or 'verification_code', vc.entity_id, {
+            'email': vc.email, 'purpose': vc.purpose,
+        }, user_id=vc.created_by_user_id)
+    except Exception:
+        pass
     return True, vc, None
 
 

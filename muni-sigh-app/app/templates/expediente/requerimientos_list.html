@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Requerimientos{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Requerimientos de contratación</h1>
+    <a href="{{ url_for('expediente.requerimiento_create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">+ Nuevo requerimiento</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600">
+        <tr>
+          <th class="px-4 py-2 text-left">ID</th>
+          <th class="px-4 py-2 text-left">Departamento</th>
+          <th class="px-4 py-2 text-left">Cometido</th>
+          <th class="px-4 py-2 text-left">Monto est.</th>
+          <th class="px-4 py-2 text-left">Estado</th>
+          <th class="px-4 py-2 text-left">Fecha</th>
+          <th class="px-4 py-2 text-left">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for r in requerimientos %}
+        <tr>
+          <td class="px-4 py-2 font-mono">{{ r.id }}</td>
+          <td class="px-4 py-2">{{ r.department.name if r.department else '—' }}</td>
+          <td class="px-4 py-2">{{ (r.cometido or '')[:60] }}</td>
+          <td class="px-4 py-2">{{ '{:,.0f}'.format(r.monto_estimado) if r.monto_estimado else '—' }}</td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-1 rounded text-xs font-medium
+              {% if r.estado == 'AUTORIZADO' %}bg-green-100 text-green-700
+              {% elif r.estado == 'RECHAZADO' %}bg-red-100 text-red-700
+              {% else %}bg-yellow-100 text-yellow-700{% endif %}">{{ r.estado }}</span>
+          </td>
+          <td class="px-4 py-2">{{ r.created_at.strftime('%d-%m-%Y') if r.created_at else '' }}</td>
+          <td class="px-4 py-2">
+            <a href="{{ url_for('expediente.requerimiento_detail', req_id=r.id) }}" class="text-blue-600 hover:underline">Ver</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="px-4 py-6 text-center text-gray-500">Sin requerimientos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

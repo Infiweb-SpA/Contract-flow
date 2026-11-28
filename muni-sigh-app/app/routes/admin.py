@@ -12,7 +12,7 @@ from app.models import User, Role, Permission, RolePermission
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 # Roles base del sistema (no se pueden eliminar)
-BASE_ROLES = {'SUPERADMIN', 'ADMIN_RRHH', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'AUDITOR', 'ALCALDE'}
+BASE_ROLES = {'SUPERADMIN', 'ADMIN_RRHH', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'AUDITOR', 'ALCALDE', 'SECRETARIO_MUNICIPAL'}
 
 
 def _role_permission_map():
@@ -38,6 +38,7 @@ def roles():
     mapping = _role_permission_map()
     perm_labels = {p.name: (p.description or p.name) for p in Permission.query.all()}
     role_rows = []
+    all_users = User.query.order_by(User.role, User.last_name).all()
     for role in Role.query.order_by(Role.name).all():
         role_rows.append({
             'name': role.name,
@@ -57,7 +58,8 @@ def roles():
             })
     return render_template('admin/roles.html', role_rows=role_rows,
                            perm_labels=perm_labels,
-                           perm_count=Permission.query.count())
+                           perm_count=Permission.query.count(),
+                           users=all_users)
 
 
 @admin_bp.route('/roles/create', methods=['GET', 'POST'])
@@ -267,7 +269,7 @@ def users_toggle(user_id):
     except Exception:
         pass
     flash(f'Usuario {"activado" if user.is_active else "desactivado"}.', 'success')
-    return redirect(url_for('admin.users'))
+    return redirect(url_for('admin.roles'))
 
 
 @admin_bp.route('/users/<int:user_id>/notifications', methods=['POST'])
@@ -283,7 +285,7 @@ def users_notifications(user_id):
     except Exception:
         pass
     flash(f'Notificaciones {"activadas" if user.receive_email_notifications else "desactivadas"} para {user.full_name}.', 'success')
-    return redirect(url_for('admin.users'))
+    return redirect(url_for('admin.roles'))
 
 
 @admin_bp.route('/users/<int:user_id>/notification-events', methods=['GET', 'POST'])
@@ -306,7 +308,7 @@ def users_notification_events(user_id):
         except Exception:
             pass
         flash(f'Preferencias de notificación actualizadas para {user.full_name}.', 'success')
-        return redirect(url_for('admin.users'))
+        return redirect(url_for('admin.roles'))
 
     disabled = get_disabled_actions(user)
     # Agrupar por módulo

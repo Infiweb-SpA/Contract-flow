@@ -2,6 +2,68 @@
 from datetime import datetime
 from app import db
 
+# Catálogo configurable de tipos de documento (FASE 2)
+PROVIDER_DOC_TYPES = [
+    ('CEDULA', 'Cédula de Identidad'),
+    ('CV', 'Currículum Vitae'),
+    ('ANTECEDENTES_FINES_ESPECIALES', 'Certificado de Antecedentes para Fines Especiales'),
+    ('TITULO_EXPERTO', 'Título Profesional / Certificado de Experto'),
+    ('DJ_INHABILIDADES', 'Declaración Jurada de Inhabilidades'),
+    ('AFP', 'Certificado de AFP'),
+    ('SALUD', 'Certificado de Salud / Fonasa / Isapre'),
+    ('SITUACION_MILITAR', 'Situación Militar'),
+    ('OTRO', 'Otro documento'),
+]
+
+# Kit mínimo para contratación express
+EXPRESS_KIT = {'CEDULA', 'DJ_INHABILIDADES', 'TITULO_EXPERTO'}
+
+
+def kit_express_ok(provider_id):
+    docs = ProviderDocument.query.filter_by(provider_id=provider_id).all()
+    by_type = {d.doc_type: d for d in docs}
+    missing = []
+    for t in EXPRESS_KIT:
+        d = by_type.get(t)
+        if not d or d.status != 'VERIFICADO':
+            missing.append(t)
+    return (len(missing) == 0, missing)
+
+
+class ProviderDocumentType(db.Model):
+    __tablename__ = 'provider_document_types'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    code = db.Column(db.String(50), nullable=False, unique=True, index=True)
+    label = db.Column(db.String(150), nullable=False)
+    is_required_express = db.Column(db.Integer, nullable=False, default=0)
+    is_active = db.Column(db.Integer, nullable=False, default=1)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+class ProviderDocument(db.Model):
+    __tablename__ = 'provider_documents'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('service_providers.id', ondelete='CASCADE'), nullable=False, index=True)
+    doc_type = db.Column(db.String(50), nullable=False, index=True)
+    file_path = db.Column(db.String(500), nullable=True)
+    original_filename = db.Column(db.String(255), nullable=True)
+    issue_date = db.Column(db.Date, nullable=True)
+    expiry_date = db.Column(db.Date, nullable=True)
+    verified_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    verified_at = db.Column(db.DateTime, nullable=True)
+    status = db.Column(db.String(20), nullable=False, default='PENDIENTE')  # PENDIENTE/VERIFICADO/RECHAZADO/VENCIDO
+    notes = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    provider = db.relationship('ServiceProvider', backref=db.backref('documents', lazy=True, cascade='all, delete-orphan'))
+    verified_by = db.relationship('User', foreign_keys=[verified_by_user_id])
+
+    def __repr__(self):
+        return f"<ProviderDocument {self.id} {self.doc_type} - {self.status}>"
+
+
 class ServiceProvider(db.Model):
     __tablename__ = 'service_providers'
 

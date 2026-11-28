@@ -611,6 +611,7 @@
         <button type="button" onclick="requestOtp('USER')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">1. Solicitar código (Usuario)</button>
         <button type="button" onclick="requestOtp('ALCALDE')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Alcalde</button>
         <button type="button" onclick="requestOtp('PROVIDER')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Honorario</button>
+        <button type="button" onclick="requestOtp('SECRETARY')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Secretario</button>
     </div>
     <canvas id="agile_signature_canvas" width="300" height="120" style="border: 1px solid #e2e8f0; border-radius: 4px; cursor: crosshair; touch-action: none; width: 100%;"></canvas>
     <input id="agile_otp_code" type="text" placeholder="Código OTP (6 dígitos)" style="width:100%; margin-top:6px; padding:6px; font-size:12px; border:1px solid #cbd5e1; border-radius:4px;">
@@ -741,6 +742,7 @@
         var endpoint = '/sign';
         if (currentSigner === 'ALCALDE') endpoint = '/sign-mayor';
         if (currentSigner === 'PROVIDER') endpoint = '/sign-provider';
+        if (currentSigner === 'SECRETARY') endpoint = '/sign-secretary';
 
         fetch('/contracts/' + cid + endpoint, {
             method: 'POST',

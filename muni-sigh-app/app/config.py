@@ -23,7 +23,10 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 
 class Config:
     # ── Seguridad y Base de Datos ──
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-contract-flow-2026'
+    _secret = os.environ.get('SECRET_KEY')
+    if not _secret and os.environ.get('FLASK_ENV') == 'production':
+        raise RuntimeError('SECRET_KEY debe estar definida en producción.')
+    SECRET_KEY = _secret or 'dev-secret-key-contract-flow-2026'
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
         'sqlite:///' + os.path.join(basedir, '..', 'data', 'contract_flow.db')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
@@ -58,3 +61,9 @@ class Config:
     OTP_EXPIRY_MINUTES = int(os.environ.get('OTP_EXPIRY_MINUTES') or 10)
     OTP_MAX_ATTEMPTS = int(os.environ.get('OTP_MAX_ATTEMPTS') or 5)
     OTP_LENGTH = int(os.environ.get('OTP_LENGTH') or 6)
+
+    # ── Política de firma (FASE 3.2) ──
+    SIGNATURE_POLICY = os.environ.get('SIGNATURE_POLICY') or 'AGIL_INTERNA'  # AGIL_INTERNA / FEA_EXTERNA / HIBRIDA
+
+    # ── Módulo presupuestario pasivo (FASE 4.2) ──
+    BUDGET_MODULE_INTEGRATION = False

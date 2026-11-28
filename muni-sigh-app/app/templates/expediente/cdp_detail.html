@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}CDP {{ cdp.folio }}{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">CDP {{ cdp.folio }}</h1>
+  <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+    <div><dt class="font-medium text-gray-600">Unidad emisora</dt><dd>{{ cdp.emitido_por_unidad or '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Fecha</dt><dd>{{ cdp.fecha.strftime('%d-%m-%Y') if cdp.fecha else '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Monto</dt><dd>{{ '{:,.0f}'.format(cdp.monto) if cdp.monto else '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Cuenta</dt><dd>{{ cdp.budget_account or '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Subtítulo</dt><dd>{{ cdp.subtitulo or '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Ítem</dt><dd>{{ cdp.item or '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Programa</dt><dd>{{ cdp.programa or '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Estado</dt><dd>{{ cdp.estado }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Atestación 10%</dt><dd>{{ 'Sí' if cdp.atestacion_10pct else 'No' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Requerimiento</dt><dd>{% if cdp.requerimiento %}<a href="{{ url_for('expediente.requerimiento_detail', req_id=cdp.requerimiento_id) }}" class="text-blue-600 hover:underline">#{{ cdp.requerimiento_id }}</a>{% else %}—{% endif %}</dd></div>
+    <div><dt class="font-medium text-gray-600">Contrato</dt><dd>{% if cdp.contract %}<a href="{{ url_for('contract_builder.detail', contract_id=cdp.contract_id) }}" class="text-blue-600 hover:underline">{{ cdp.contract.contract_number }}</a>{% else %}—{% endif %}</dd></div>
+    <div><dt class="font-medium text-gray-600">PDF</dt><dd>{% if cdp.pdf_path %}<a href="/{{ cdp.pdf_path }}" target="_blank" class="text-blue-600 hover:underline">Ver PDF</a>{% else %}—{% endif %}</dd></div>
+  </dl>
+  <div class="mt-6">
+    <a href="{{ url_for('expediente.cdp_list') }}" class="text-sm text-gray-600 hover:underline">← Volver al listado</a>
+  </div>
+</div>
+{% endblock %}
