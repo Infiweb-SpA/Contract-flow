@@ -123,6 +123,34 @@ def number_to_words_es(value):
     return _num_to_words_es(n, _top=True)
 
 
+def _signature_options():
+    """Opciones de firma disponibles para el usuario en sesión (FASE 1.5).
+
+    La visibilidad es solo UI: el servidor vuelve a validar rol, permiso
+    ``sign_*``, orden de firmas y OTP en cada endpoint de firma.
+    """
+    options = {'user': False, 'alcalde': False, 'provider': False, 'secretary': False}
+    try:
+        from flask import has_request_context
+        from app.auth.utils import get_current_user
+        if not has_request_context():
+            return options
+        user = get_current_user()
+        if not user:
+            return options
+        options['user'] = user.role in (
+            'ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE'
+        )
+        options['alcalde'] = user.role == 'ALCALDE' and user.has_permission('sign_mayor')
+        options['provider'] = user.role == 'ADMIN_RRHH' and user.has_permission('sign_provider_assisted')
+        options['secretary'] = (
+            user.role == 'SECRETARIO_MUNICIPAL' and user.has_permission('sign_secretary')
+        )
+    except Exception:
+        pass
+    return options
+
+
 def _build_preview_context(contract):
     """
     Construye un dict con todos los datos necesarios para el template,
@@ -413,17 +441,25 @@ def _build_preview_context(contract):
         'municipality_phone': current_app.config.get('MUNICIPALITY_PHONE', ''),
         'municipality_email': current_app.config.get('MUNICIPALITY_EMAIL', ''),
         'municipality_unit_name': current_app.config.get('MUNICIPALITY_UNIT_NAME', ''),
+
+        # Panel de firma: visible solo para los roles autorizados (FASE 1.5)
+        'sign_options': _signature_options(),
     }
 
     return context
 
 
-def generate_contract_html(contract):
+def generate_contract_html(contract, include_sign_panel=True):
     """
     Renderiza la plantilla HTML oficial del contrato para impresión o vista previa.
     El navegador puede imprimir directamente con Ctrl+P / window.print().
+
+    ``include_sign_panel=False`` se usa al calcular el hash de firma: el panel
+    de captura es UI efímera y no debe alterar el documento hasheado.
     """
     context = _build_preview_context(contract)
+    if not include_sign_panel:
+        context['sign_options'] = {}
     return render_template('contracts/preview_template.html', contract=context)
 
 

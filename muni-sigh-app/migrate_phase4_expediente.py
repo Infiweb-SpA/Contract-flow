@@ -19,6 +19,8 @@ def migrate():
                 perfil_requerido VARCHAR(255),
                 plazo VARCHAR(100),
                 monto_estimado FLOAT,
+                tipo_monto VARCHAR(50),
+                duracion VARCHAR(50),
                 justificacion TEXT,
                 estado VARCHAR(30) NOT NULL DEFAULT 'SOLICITADO',
                 autorizado_por INTEGER,
@@ -33,6 +35,13 @@ def migrate():
         print('  + Tabla requerimientos creada')
     else:
         print('  = Tabla requerimientos ya existe')
+        cols = {row[1] for row in cur.execute('PRAGMA table_info(requerimientos)').fetchall()}
+        if 'tipo_monto' not in cols:
+            cur.execute('ALTER TABLE requerimientos ADD COLUMN tipo_monto VARCHAR(50)')
+            print('  + Columna tipo_monto agregada')
+        if 'duracion' not in cols:
+            cur.execute('ALTER TABLE requerimientos ADD COLUMN duracion VARCHAR(50)')
+            print('  + Columna duracion agregada')
 
     if 'budget_certificates' not in existing:
         cur.execute('''

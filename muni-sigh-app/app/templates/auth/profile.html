@@ -56,8 +56,31 @@
             {{ email_form.submit_email(class="px-4 py-2 bg-[#2563eb] text-white rounded-md text-sm font-semibold hover:bg-blue-700") }}
         </form>
         <p class="text-xs text-gray-500 mt-2">
-            Nota: la verificación por correo del nuevo email se activará en la siguiente fase (Resend). Por ahora el cambio se aplica de inmediato tras validar la contraseña.
+            El cambio se aplica solo después de verificar el código enviado al nuevo correo (FASE 3.4).
         </p>
+
+        {% if pending_email %}
+        <div class="mt-4 p-4 border border-blue-200 bg-blue-50 rounded-md">
+            <p class="text-sm text-blue-900 mb-3">
+                Pendiente de verificación: <strong>{{ pending_email }}</strong>. Su correo actual sigue vigente.
+            </p>
+            <form method="POST" action="{{ url_for('auth.confirm_email') }}" class="space-y-3">
+                {{ confirm_form.hidden_tag() }}
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Código de verificación (OTP)</label>
+                    {{ confirm_form.otp_code(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2563eb] text-sm", placeholder="6 dígitos", inputmode="numeric") }}
+                    {% for error in confirm_form.otp_code.errors %}
+                        <p class="text-red-600 text-xs mt-1">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {{ confirm_form.submit_confirm_email(class="px-4 py-2 bg-green-600 text-white rounded-md text-sm font-semibold hover:bg-green-700") }}
+            </form>
+            <form method="POST" action="{{ url_for('auth.resend_email_code') }}" class="mt-2">
+                {{ confirm_form.hidden_tag() }}
+                <button type="submit" class="text-xs text-[#2563eb] hover:underline">Reenviar código</button>
+            </form>
+        </div>
+        {% endif %}
     </div>
 
     <!-- Cambiar contraseña -->
@@ -94,6 +117,7 @@
     <div class="border-t pt-6 mt-6">
         <h2 class="text-lg font-semibold text-gray-800 mb-3">Notificaciones por correo</h2>
         <form method="POST" action="{{ url_for('auth.profile_notifications') }}" class="space-y-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="receive_email_notifications" value="1"
                     {% if user.receive_email_notifications %}checked{% endif %}

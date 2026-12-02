@@ -14,3 +14,5 @@ WTForms
 xhtml2pdf
 opencv-python-headless
 requests>=2.31.0
+pytest
+pytest-flask

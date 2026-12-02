@@ -37,4 +37,12 @@ class ChangeEmailForm(FlaskForm):
     current_password = PasswordField('Contraseña actual', validators=[
         DataRequired(message='Ingrese su contraseña actual.')
     ])
-    submit_email = SubmitField('Cambiar correo')
+    submit_email = SubmitField('Enviar código de verificación')
+
+
+class ConfirmEmailForm(FlaskForm):
+    otp_code = StringField('Código de verificación', validators=[
+        DataRequired(message='Ingrese el código enviado a su nuevo correo electrónico.'),
+        Length(min=4, max=12, message='El código debe tener entre 4 y 12 dígitos.')
+    ])
+    submit_confirm_email = SubmitField('Confirmar correo')

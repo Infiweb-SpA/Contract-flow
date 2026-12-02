@@ -602,16 +602,20 @@
     </div>
 </div>
 
+{% set _sign = contract.sign_options|default({}) %}
 <!-- ═══════════════════════════════════════════════════════════════ -->
 <!-- FIRMA ÁGIL (RÚBRICA) — Panel de captura (no se imprime)         -->
+<!-- Visible solo para los roles autorizados (FASE 1.5).             -->
+<!-- El servidor valida rol/permiso/orden/OTP en cada endpoint.      -->
 <!-- ═══════════════════════════════════════════════════════════════ -->
+{% if _sign.user or _sign.alcalde or _sign.provider or _sign.secretary %}
 <div id="agile-sign-panel" class="no-print" style="position: fixed; bottom: 16px; right: 16px; z-index: 9998; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 340px; font-family: sans-serif;">
     <div style="font-size: 11px; font-weight: bold; color: #1e3a8a; margin-bottom: 6px;">Firma digital (OTP por correo)</div>
     <div style="display: flex; gap: 4px; margin-bottom: 6px; flex-wrap: wrap;">
-        <button type="button" onclick="requestOtp('USER')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">1. Solicitar código (Usuario)</button>
-        <button type="button" onclick="requestOtp('ALCALDE')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Alcalde</button>
-        <button type="button" onclick="requestOtp('PROVIDER')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Honorario</button>
-        <button type="button" onclick="requestOtp('SECRETARY')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Secretario</button>
+        {% if _sign.user %}<button type="button" onclick="requestOtp('USER')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">1. Solicitar código (Usuario)</button>{% endif %}
+        {% if _sign.alcalde %}<button type="button" onclick="requestOtp('ALCALDE')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Alcalde</button>{% endif %}
+        {% if _sign.provider %}<button type="button" onclick="requestOtp('PROVIDER')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Honorario</button>{% endif %}
+        {% if _sign.secretary %}<button type="button" onclick="requestOtp('SECRETARY')" style="flex:1; padding:5px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; cursor:pointer;">Secretario</button>{% endif %}
     </div>
     <canvas id="agile_signature_canvas" width="300" height="120" style="border: 1px solid #e2e8f0; border-radius: 4px; cursor: crosshair; touch-action: none; width: 100%;"></canvas>
     <input id="agile_otp_code" type="text" placeholder="Código OTP (6 dígitos)" style="width:100%; margin-top:6px; padding:6px; font-size:12px; border:1px solid #cbd5e1; border-radius:4px;">
@@ -622,6 +626,7 @@
     <div id="agile_sign_status" style="font-size: 10px; margin-top: 4px; color: #475569;"></div>
     <div id="agile_otp_info" style="font-size: 10px; margin-top: 2px; color: #166534;"></div>
 </div>
+{% endif %}
 <style>
 @media print { .no-print { display: none !important; } }
 </style>
@@ -631,7 +636,7 @@
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
     var drawing = false, hasInk = false;
-    var currentSigner = 'USER';
+    var currentSigner = '{{ 'USER' if _sign.user else ('ALCALDE' if _sign.alcalde else ('PROVIDER' if _sign.provider else 'SECRETARY')) }}';
     var requestUuid = null;
     function getPos(e) {
         var r = canvas.getBoundingClientRect();

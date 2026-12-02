@@ -28,7 +28,7 @@ def send_email(to, subject, html=None, text=None, from_email=None, from_name=Non
         )
         return True
 
-    from_addr = from_email or _config('RESEND_FROM_EMAIL', 'no-reply@municipalidaddecunco.cl')
+    from_addr = from_email or _config('RESEND_FROM_EMAIL', 'onboarding@resend.dev')
     name = from_name or _config('RESEND_FROM_NAME', 'Contract Flow')
     sender = f"{name} <{from_addr}>"
 

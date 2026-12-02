@@ -63,6 +63,75 @@ def _months_between(start_date, end_date):
     return (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month) + 1
 
 
+# ── Campos protegidos por sección (FASE 1.2 / 1.6) ──────────────────────────
+# (nombre del campo, permiso requerido, etiqueta legible para el usuario)
+_WRITE_SECTION_FIELDS = [
+    ('contract_number', 'write_contract_terms', 'N° de contrato'),
+    ('position_title', 'write_contract_terms', 'Cargo'),
+    ('program_name', 'write_contract_terms', 'Programa'),
+    ('monthly_amount_gross', 'write_contract_terms', 'Monto mensual'),
+    ('total_contract_amount', 'write_contract_terms', 'Monto total'),
+    ('start_date', 'write_contract_terms', 'Fecha de inicio'),
+    ('end_date', 'write_contract_terms', 'Fecha de término'),
+    ('contract_date', 'write_contract_terms', 'Fecha del contrato'),
+    ('payment_modality', 'write_contract_terms', 'Modalidad de pago'),
+    ('provider_address', 'write_provider_data', 'Dirección del prestador'),
+    ('provider_comuna', 'write_provider_data', 'Comuna del prestador'),
+    ('hours_weekly', 'write_provider_data', 'Jornada semanal'),
+    ('total_amount_words', 'write_provider_data', 'Monto en palabras'),
+    ('budget_account', 'write_budget', 'Cuenta presupuestaria'),
+    ('sub_program', 'write_budget', 'Subprograma'),
+    ('cost_center', 'write_budget', 'Centro de costo'),
+    ('functions[]', 'write_functions', 'Funciones / cometido'),
+    ('decree_template_ids', 'write_vistos', 'VISTOS (plantillas)'),
+    ('decree_description[]', 'write_vistos', 'VISTOS (detalles)'),
+    ('status', 'change_status', 'Estado del contrato'),
+    ('decline_number', 'write_decree_number', 'N° del decreto'),
+    ('decline_date', 'write_decree_number', 'Fecha del decreto'),
+]
+
+
+def _detect_denied_fields(user, current_values=None):
+    """Campos enviados por el formulario que el rol del usuario no puede escribir.
+
+    En edición se entregan los valores actuales para no avisar por campos
+    que simplemente fueron reenviados sin cambio por el formulario.
+    """
+    denied = []
+    for field, permission, label in _WRITE_SECTION_FIELDS:
+        values = request.form.getlist(field) if field.endswith('[]') else [request.form.get(field, '')]
+        submitted = sorted({str(v or '').strip() for v in values if str(v or '').strip()})
+        if not submitted:
+            continue
+        if current_values is not None:
+            prior = current_values.get(field, [])
+            if not isinstance(prior, (list, tuple)):
+                prior = [prior]
+            prior = sorted({str(v or '').strip() for v in prior if str(v or '').strip()})
+            if prior == submitted:
+                continue
+        if user is None or not user.has_permission(permission):
+            denied.append({'field': field, 'section': permission, 'label': label})
+    return denied
+
+
+def _report_write_denied(denied, contract_id, action):
+    """ bitácora + advertencia visible cuando se ignoran campos sin permiso."""
+    if not denied:
+        return
+    fields = [item['field'] for item in denied]
+    try:
+        log_action('WRITE_DENIED', 'contract', contract_id, {
+            'action': action,
+            'denied_fields': fields,
+            'sections': sorted({item['section'] for item in denied}),
+        })
+    except Exception:
+        current_app.logger.exception('No se pudo registrar WRITE_DENIED')
+    labels = ', '.join(dict.fromkeys(item['label'] for item in denied))
+    flash(f'Se ignoraron campos que su rol no puede modificar: {labels}.', 'warning')
+
+
 # =============================================================================
 # REGISTRY DE CANCELACIÓN OCR (thread-safe)
 # =============================================================================
@@ -272,6 +341,12 @@ def create():
             provider_id = request.form.get('provider_id')
             department_id = request.form.get('department_id')
             requerimiento_id = request.form.get('requerimiento_id')
+            if requerimiento_id and str(requerimiento_id).isdigit():
+                from app.models.requerimiento import Requerimiento
+                req = Requerimiento.query.get(int(requerimiento_id))
+                if not req or req.estado != 'AUTORIZADO':
+                    flash('El requerimiento seleccionado no existe o no está autorizado.', 'danger')
+                    raise ValueError('requerimiento')
             contract_number = request.form.get('contract_number', '').strip()
             # Numeración del decreto la asigna el Secretario (FASE 1.3): no se captura en create/edit
             decline_number = ''
@@ -325,6 +400,7 @@ def create():
 
             # ── Trazabilidad: registrar quién crea ──
             current_user = get_current_user()
+            denied_fields = _detect_denied_fields(current_user)
 
             # ── Whitelist de campos por permisos (FASE 1.2) ──
             if not (current_user and current_user.has_permission('write_budget')):
@@ -389,6 +465,7 @@ def create():
 
             db.session.commit()
 
+            _report_write_denied(denied_fields, new_contract.id, 'create')
             log_action(
                 action='CONTRACT_CREATE',
                 entity_type='contract',
@@ -419,9 +496,12 @@ def create():
 
     providers = ServiceProvider.query.order_by(ServiceProvider.paternal_last_name).all()
     departments = Department.query.filter_by(is_active=1).all()
+    from app.models.requerimiento import Requerimiento
+    requerimientos_autorizados = Requerimiento.query.filter_by(estado='AUTORIZADO').order_by(Requerimiento.created_at.desc()).all()
     _templates = _load_templates_for_context()
     _decree_mayor_sig = next((t.mayor_signature for t in _templates if t.is_active and t.mayor_signature), None)
     return render_template('contracts/create.html', providers=providers, departments=departments,
+                           requerimientos_autorizados=requerimientos_autorizados,
                            decree_templates=_templates,
                            decree_mayor_signature=_decree_mayor_sig,
                            decree_type_options=DECREE_TYPE_LABELS)
@@ -489,6 +569,32 @@ def edit(contract_id):
     if request.method == 'POST':
         try:
             _cu = get_current_user()
+            _iso = lambda d: d.strftime('%Y-%m-%d') if d else ''
+            _current_values = {
+                'contract_number': contract.contract_number,
+                'position_title': contract.position_title,
+                'program_name': contract.program_name,
+                'monthly_amount_gross': contract.monthly_amount_gross,
+                'total_contract_amount': contract.total_contract_amount,
+                'start_date': _iso(contract.start_date),
+                'end_date': _iso(contract.end_date),
+                'contract_date': _iso(contract.contract_date),
+                'payment_modality': contract.payment_modality,
+                'provider_address': contract.provider_address,
+                'provider_comuna': contract.provider_comuna,
+                'hours_weekly': contract.hours_weekly,
+                'total_amount_words': contract.total_amount_words,
+                'budget_account': contract.budget_account,
+                'sub_program': contract.sub_program,
+                'cost_center': contract.cost_center,
+                'status': contract.status,
+                'decline_number': contract.decline_number,
+                'decline_date': _iso(contract.decline_date),
+                'functions[]': [f.function_description for f in contract.functions],
+                'decree_template_ids': [d.template_id for d in contract.decrees if d.template_id],
+                'decree_description[]': [d.description for d in contract.decrees],
+            }
+            denied_fields = _detect_denied_fields(_cu, _current_values)
             _can_terms = _cu and _cu.has_permission('write_contract_terms')
             _can_status = _cu and _cu.has_permission('change_status')
 
@@ -564,9 +670,14 @@ def edit(contract_id):
                         ))
 
             # ── Decretos y Antecedentes Previos (VISTOS) ──
-            tpl_count, manual_count = _save_contract_decrees(contract)
+            _can_vistos = _cu and _cu.has_permission('write_vistos')
+            if _can_vistos:
+                tpl_count, manual_count = _save_contract_decrees(contract)
+            else:
+                tpl_count, manual_count = 0, 0
 
             db.session.commit()
+            _report_write_denied(denied_fields, contract.id, 'edit')
             log_action('CONTRACT_UPDATE', 'contract', contract.id, {'contract_number': contract.contract_number})
             if tpl_count or manual_count:
                 log_action(
@@ -758,7 +869,7 @@ def sign_contract(contract_id):
     # Hash SHA-256 del contenido del documento al momento de firmar
     try:
         from app.services.pdf_generator import generate_contract_html
-        doc_html = generate_contract_html(contract)
+        doc_html = generate_contract_html(contract, include_sign_panel=False)
         document_hash = hashlib.sha256(doc_html.encode('utf-8')).hexdigest()
     except Exception as e:
         current_app.logger.warning(f"No se pudo generar hash del documento: {e}")
@@ -889,7 +1000,7 @@ def sign_mayor(contract_id):
     doc_hash = None
     try:
         from app.services.pdf_generator import generate_contract_html
-        doc_html = generate_contract_html(contract)
+        doc_html = generate_contract_html(contract, include_sign_panel=False)
         doc_hash = hashlib.sha256(doc_html.encode('utf-8')).hexdigest()
     except Exception:
         doc_hash = hashlib.sha256(str(contract.id).encode('utf-8')).hexdigest()
@@ -985,7 +1096,7 @@ def sign_provider(contract_id):
     doc_hash = None
     try:
         from app.services.pdf_generator import generate_contract_html
-        doc_html = generate_contract_html(contract)
+        doc_html = generate_contract_html(contract, include_sign_panel=False)
         doc_hash = hashlib.sha256(doc_html.encode('utf-8')).hexdigest()
     except Exception:
         doc_hash = hashlib.sha256(str(contract.id).encode('utf-8')).hexdigest()
@@ -1108,7 +1219,7 @@ def sign_secretary(contract_id):
     doc_hash = None
     try:
         from app.services.pdf_generator import generate_contract_html
-        doc_html = generate_contract_html(contract)
+        doc_html = generate_contract_html(contract, include_sign_panel=False)
         doc_hash = hashlib.sha256(doc_html.encode('utf-8')).hexdigest()
     except Exception:
         doc_hash = hashlib.sha256(str(contract.id).encode('utf-8')).hexdigest()
@@ -1279,14 +1390,36 @@ def change_status(contract_id):
     new_status = request.form.get('new_status')
 
     valid_transitions = {
-        'BORRADOR': ['CREADO_PARA_FIRMA'],
-        'CREADO_PARA_FIRMA': ['INGRESADO'],
-        'INGRESADO': ['EN_EJECUCION'],
-        'EN_EJECUCION': ['FINALIZADO']
+        'BORRADOR': ['CREADO_PARA_FIRMA', 'OBSERVADO'],
+        'CREADO_PARA_FIRMA': ['INGRESADO', 'EN_VISACION', 'OBSERVADO', 'RECHAZADO'],
+        'INGRESADO': ['EN_EJECUCION', 'OBSERVADO'],
+        'EN_VISACION': ['VISADO', 'OBSERVADO', 'RECHAZADO'],
+        'VISADO': ['EN_FIRMA', 'OBSERVADO'],
+        'EN_FIRMA': ['FIRMADO', 'OBSERVADO'],
+        'FIRMADO': ['EMITIDO', 'OBSERVADO'],
+        'EMITIDO': ['SIAPER_PENDIENTE', 'REGISTRADO'],
+        'SIAPER_PENDIENTE': ['REGISTRADO'],
+        'REGISTRADO': ['EN_EJECUCION'],
+        'EN_EJECUCION': ['FINALIZADO', 'TERMINADO_ANTICIPADO'],
+        'OBSERVADO': ['BORRADOR', 'REPARADO'],
+        'REPARADO': ['EN_VISACION'],
+        'RECHAZADO': [],
+        'FINALIZADO': [],
+        'TERMINADO_ANTICIPADO': [],
     }
 
     current = contract.status
     allowed = valid_transitions.get(current, [])
+
+    # Gate CDP (configurable) para estados que implican visación/emisión/ejecución.
+    if new_status in ('EN_VISACION', 'EMITIDO', 'REGISTRADO', 'EN_EJECUCION') and current_app.config.get('BUDGET_MODULE_INTEGRATION'):
+        from app.models.budget import BudgetCertificate
+        has_cdp = (BudgetCertificate.query.filter_by(contract_id=contract.id).first() is not None) or \
+                  (contract.requerimiento_id is not None and
+                   BudgetCertificate.query.filter_by(requerimiento_id=contract.requerimiento_id).first() is not None)
+        if not has_cdp:
+            flash('Se requiere un CDP registrado para avanzar a este estado.', 'danger')
+            return redirect(url_for('contract_builder.detail', contract_id=contract.id))
 
     if new_status in allowed:
         contract.status = new_status

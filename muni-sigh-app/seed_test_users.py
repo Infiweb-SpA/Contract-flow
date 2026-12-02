@@ -1,10 +1,14 @@
 # seed_test_users.py
 # Elimina TODOS los usuarios existentes y crea un usuario de prueba por cada rol.
-# Contraseña de cada cuenta: <rol en minusculas>@123  (ej: superadmin@123)
+#
+# Credenciales ESTATICAS: ver credentials.py (no modificar).
+# Contraseña de cada cuenta: <rol en minusculas con guion bajo>@123
+# (ej: superadmin@123, secretario@123).
 import os
 from app import create_app, db
 from app.models.user import User, Department
 from app.models.permission import Role
+from credentials import DEV_USER_SPECS
 
 app = create_app()
 
@@ -31,34 +35,39 @@ with app.app_context():
             db.session.commit()
         departments[code] = dept
 
-    # Mapeo rol -> departamento sugerido
-    role_dept = {
-        'SUPERADMIN': 'DIDECO',
-        'ADMIN_RRHH': 'DIDECO',
-        'JEFE_DEPTO': 'DIDECO',
-        'JEFE_DIDECO': 'DIDECO',
-        'ALCALDE': 'AM',
-        'AUDITOR': 'SECPLA',
-        'FINANZAS_CONTROL': 'FINANZAS',
-        'HONORARIO': 'DIDECO',
-    }
-
     roles = [r.name for r in Role.query.order_by(Role.name).all()]
     if not roles:
-        roles = list(role_dept.keys())
+        roles = list(DEV_USER_SPECS.keys())
 
-    print("\n--- CREDENCIALES DE PRUEBA ---")
+    print("\n--- CREDENCIALES DE PRUEBA (ESTATICAS) ---")
     for idx, role in enumerate(roles, start=1):
-        email = f"{role.lower()}@muni.cl"
-        password = f"{role.lower()}@123"
-        rut = f"1000000{idx}-{idx}"
+        spec = DEV_USER_SPECS.get(role)
+        if spec:
+            email = spec['email']
+            password = spec['password']
+            rut = spec['rut']
+            first_name = spec['first_name']
+            last_name = spec['last_name']
+            dept_code = spec['dept_code']
+        else:
+            # Rol personalizado (no base): credencial generada, solo para pruebas.
+            email = f"{role.lower()}@muni.cl"
+            password = f"{role.lower()}@123"
+            rut = f"1000000{idx}-{idx}"
+            first_name = role.replace('_', ' ').title()
+            last_name = 'Prueba'
+            dept_code = 'DIDECO'
+
+        if dept_code not in departments:
+            dept_code = 'DIDECO'
+
         user = User(
             rut=rut,
-            first_name=role.replace('_', ' ').title(),
-            last_name='Prueba',
+            first_name=first_name,
+            last_name=last_name,
             email=email,
             role=role,
-            department_id=departments[role_dept.get(role, 'DIDECO')].id,
+            department_id=departments[dept_code].id,
             is_active=1,
         )
         user.set_password(password)
@@ -67,3 +76,4 @@ with app.app_context():
         print(f"{role:20s} | {email:32s} | {password}")
 
     print(f"\nOK: {len(roles)} usuarios de prueba creados.")
+    print("Credenciales estaticas definidas en credentials.py (no modificar).")

@@ -83,6 +83,12 @@ class Contract(db.Model):
             'FINALIZADO': 'Finalizado',
             'EMITIDO': 'Emitido',
             'FIRMADO_EXTERNO': 'Firmado Externo',
+            'EN_FIRMA': 'En Firma',
+            'FIRMADO': 'Firmado',
+            'SIAPER_PENDIENTE': 'SIAPER Pendiente',
+            'REGISTRADO': 'Registrado',
+            'REPARADO': 'Reparado',
+            'TERMINADO_ANTICIPADO': 'Terminado Anticipado',
         }
         return labels.get(self.status, self.status)
 

@@ -9,8 +9,10 @@ from app.auth.utils import login_required, role_required, get_current_user
 from app.models.user import Department, User
 from app.models.requerimiento import Requerimiento
 from app.models.budget import BudgetCertificate
-from app.models.contract import Contract
+from app.models.contract import Contract, ContractSignature
 from app.models.visacion import Visacion, VisacionStage
+from app.models.provider import ProviderDocument
+from app.models.siaper import SiaperRegistration
 from app.services.audit_service import log_action
 
 expediente_bp = Blueprint('expediente', __name__, url_prefix='/expediente')
@@ -39,6 +41,8 @@ def requerimiento_create():
             plazo = (request.form.get('plazo') or '').strip()
             monto_raw = (request.form.get('monto_estimado') or '').strip()
             monto_estimado = float(monto_raw) if monto_raw else None
+            tipo_monto = (request.form.get('tipo_monto') or '').strip() or None
+            duracion = (request.form.get('duracion') or '').strip() or None
             justificacion = (request.form.get('justificacion') or '').strip()
             decreto_delegacion = (request.form.get('decreto_delegacion') or '').strip() or None
 
@@ -54,6 +58,8 @@ def requerimiento_create():
                 perfil_requerido=perfil_requerido or None,
                 plazo=plazo or None,
                 monto_estimado=monto_estimado,
+                tipo_monto=tipo_monto,
+                duracion=duracion,
                 justificacion=justificacion or None,
                 decreto_delegacion=decreto_delegacion,
                 estado='SOLICITADO',
@@ -64,6 +70,9 @@ def requerimiento_create():
             log_action('REQUERIMIENTO_CREATE', 'requerimiento', r.id, {
                 'department_id': department_id,
                 'monto_estimado': monto_estimado,
+                'tipo_monto': tipo_monto,
+                'duracion': duracion,
+                'plazo': plazo,
             })
             flash('Requerimiento creado correctamente.', 'success')
             return redirect(url_for('expediente.requerimiento_detail', req_id=r.id))
@@ -245,6 +254,15 @@ def visacion_iniciar(contract_id):
     if contract.status not in ('BORRADOR', 'CREADO_PARA_FIRMA', 'OBSERVADO'):
         flash('No se puede iniciar visación en el estado actual.', 'warning')
         return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+    # Gate CDP (configurable): sin CDP no se avanza a visaciones/emisión.
+    if current_app.config.get('BUDGET_MODULE_INTEGRATION'):
+        from app.models.budget import BudgetCertificate
+        has_cdp = (BudgetCertificate.query.filter_by(contract_id=contract.id).first() is not None) or \
+                  (contract.requerimiento_id is not None and
+                   BudgetCertificate.query.filter_by(requerimiento_id=contract.requerimiento_id).first() is not None)
+        if not has_cdp:
+            flash('Se requiere un CDP registrado para iniciar la visación.', 'danger')
+            return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
     contract.status = 'EN_VISACION'
     current_user = get_current_user()
     contract.last_modified_by_user_id = current_user.id if current_user else None
@@ -321,3 +339,33 @@ def visacion_accion(contract_id):
     })
     flash(f'Etapa {stage.name}: {accion}.', 'success')
     return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+
+# =============================================================================
+# EXPEDIENTE UNIFICADO (FASE 4)
+# =============================================================================
+@expediente_bp.route('/expediente/contrato/<int:contract_id>')
+@login_required
+@role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN', 'AUDITOR')
+def expediente_unificado(contract_id):
+    contract = Contract.query.get_or_404(contract_id)
+    requerimiento = contract.requerimiento
+    if contract.requerimiento_id:
+        cdps = BudgetCertificate.query.filter(
+            (BudgetCertificate.contract_id == contract.id) |
+            (BudgetCertificate.requerimiento_id == contract.requerimiento_id)
+        ).order_by(BudgetCertificate.created_at.desc()).all()
+    else:
+        cdps = BudgetCertificate.query.filter_by(contract_id=contract.id).order_by(BudgetCertificate.created_at.desc()).all()
+    provider_docs = []
+    if contract.provider:
+        provider_docs = ProviderDocument.query.filter_by(provider_id=contract.provider.id).order_by(ProviderDocument.created_at.desc()).all()
+    stages = VisacionStage.query.filter_by(is_active=1).order_by(VisacionStage.stage_order).all()
+    visaciones = Visacion.query.filter_by(contract_id=contract.id).order_by(Visacion.created_at.desc()).all()
+    signatures = contract.signatures
+    siaper = SiaperRegistration.query.filter_by(contract_id=contract.id).first()
+    return render_template('expediente/expediente_unificado.html',
+                           contract=contract, requerimiento=requerimiento,
+                           cdps=cdps, provider_docs=provider_docs,
+                           stages=stages, visaciones=visaciones,
+                           signatures=signatures, siaper=siaper)

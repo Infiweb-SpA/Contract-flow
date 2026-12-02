@@ -15,7 +15,7 @@
     <div><dt class="font-medium text-gray-600">Solicitado por</dt><dd>{{ requerimiento.solicitante.full_name if requerimiento.solicitante else '—' }}</dd></div>
     <div><dt class="font-medium text-gray-600">Perfil requerido</dt><dd>{{ requerimiento.perfil_requerido or '—' }}</dd></div>
     <div><dt class="font-medium text-gray-600">Plazo</dt><dd>{{ requerimiento.plazo or '—' }}</dd></div>
-    <div><dt class="font-medium text-gray-600">Monto estimado</dt><dd>{{ '{:,.0f}'.format(requerimiento.monto_estimado) if requerimiento.monto_estimado else '—' }}</dd></div>
+    <div><dt class="font-medium text-gray-600">Monto estimado</dt><dd>{{ '{:,.0f}'.format(requerimiento.monto_estimado) if requerimiento.monto_estimado else '—' }}{% if requerimiento.tipo_monto %} <span class="text-xs text-gray-500">({{ requerimiento.tipo_monto }})</span>{% endif %}{% if requerimiento.duracion %} <span class="text-xs text-gray-500">- {{ requerimiento.duracion }}</span>{% endif %}</dd></div>
     <div><dt class="font-medium text-gray-600">Decreto delegación</dt><dd>{{ requerimiento.decreto_delegacion or '—' }}</dd></div>
     <div class="md:col-span-2"><dt class="font-medium text-gray-600">Cometido</dt><dd class="whitespace-pre-wrap">{{ requerimiento.cometido or '—' }}</dd></div>
     <div class="md:col-span-2"><dt class="font-medium text-gray-600">Justificación</dt><dd class="whitespace-pre-wrap">{{ requerimiento.justificacion or '—' }}</dd></div>

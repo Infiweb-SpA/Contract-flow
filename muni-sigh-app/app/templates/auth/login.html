@@ -24,11 +24,37 @@
 
             <div>
                 <label for="password" class="block text-xs font-semibold text-gray-700 uppercase mb-1">Contraseña</label>
-                {{ form.password(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2563eb] text-sm", placeholder="••••••••") }}
+                <div class="relative">
+                    {{ form.password(id="password", class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2563eb] text-sm", placeholder="••••••••") }}
+                    <button type="button" id="toggle-password"
+                        class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-700 focus:outline-none select-none"
+                        aria-label="Mostrar contraseña (mantener presionado)"
+                        onmousedown="showPassword()" onmouseup="hidePassword()" onmouseleave="hidePassword()"
+                        ontouchstart="showPassword()" ontouchend="hidePassword()" ontouchcancel="hidePassword()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
                 {% for error in form.password.errors %}
                     <p class="text-red-500 text-xs mt-1">{{ error }}</p>
                 {% endfor %}
             </div>
+            <script>
+            (function() {
+                function showPassword() {
+                    var input = document.getElementById('password');
+                    if (input) { input.type = 'text'; }
+                }
+                function hidePassword() {
+                    var input = document.getElementById('password');
+                    if (input) { input.type = 'password'; }
+                }
+                window.showPassword = showPassword;
+                window.hidePassword = hidePassword;
+            })();
+            </script>
 
             <div class="flex items-center justify-between text-sm">
                 <label class="flex items-center text-gray-600 text-xs">

@@ -10,8 +10,10 @@ class Requerimiento(db.Model):
     solicitado_por = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     cometido = db.Column(db.Text, nullable=True)
     perfil_requerido = db.Column(db.String(255), nullable=True)
-    plazo = db.Column(db.String(100), nullable=True)
+    plazo = db.Column(db.String(100), nullable=True)  # ej: "6 meses"
     monto_estimado = db.Column(db.Float, nullable=True)
+    tipo_monto = db.Column(db.String(50), nullable=True)  # Sueldo bruto / Sueldo liquido
+    duracion = db.Column(db.String(50), nullable=True)     # Mensual / Semestral / Anual
     justificacion = db.Column(db.Text, nullable=True)
     estado = db.Column(db.String(30), nullable=False, default='SOLICITADO')  # SOLICITADO/AUTORIZADO/RECHAZADO
     autorizado_por = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)

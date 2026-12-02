@@ -53,9 +53,23 @@ class Config:
     MAYOR_RUT = os.environ.get('MAYOR_RUT') or '15.260.138-7'
 
     # ── Correo (Resend) ──
+    # En producción el dominio remitente debe estar verificado en Resend
+    # (registro DNS SPF/DKIM) y no puede usarse el dominio de prueba resend.dev
+    # ni redirigirse todo a RESEND_TEST_TO (FASE 3.4).
+    _is_production = os.environ.get('FLASK_ENV') == 'production'
+    _resend_from = os.environ.get('RESEND_FROM_EMAIL') or 'onboarding@resend.dev'
+    _resend_test_to = os.environ.get('RESEND_TEST_TO')
+    if _is_production and _resend_test_to:
+        raise RuntimeError('RESEND_TEST_TO no debe estar definido en producción: redirige todos los correos.')
+    if _is_production and (not _resend_from or _resend_from.lower().endswith('@resend.dev')):
+        raise RuntimeError(
+            'RESEND_FROM_EMAIL debe usar un dominio verificado en Resend (SPF/DKIM); '
+            'no se permite onboarding@resend.dev en producción.'
+        )
     RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
-    RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL') or 'onboarding@resend.dev'
+    RESEND_FROM_EMAIL = _resend_from
     RESEND_FROM_NAME = os.environ.get('RESEND_FROM_NAME') or 'Contract Flow - Municipalidad'
+    RESEND_TEST_TO = _resend_test_to
 
     # ── OTP (código de un solo uso) ──
     OTP_EXPIRY_MINUTES = int(os.environ.get('OTP_EXPIRY_MINUTES') or 10)

@@ -2,6 +2,7 @@ import re
 from app import create_app
 from app.models.permission import Role
 from app.models.user import User
+from credentials import DEV_USER_SPECS
 
 app = create_app()
 
@@ -35,7 +36,9 @@ for role in roles:
     if not user:
         print(f'{role}: sin usuario de prueba')
         continue
-    ok = login(user.email, f'{role.lower()}@123')
+    spec = DEV_USER_SPECS.get(role, {})
+    password = spec.get('password', f'{role.lower()}@123')
+    ok = login(user.email, password)
     print(f'\n=== {role} ({user.email}) login={ok} ===')
     for path, label in routes:
         r = c.get(path, follow_redirects=False)

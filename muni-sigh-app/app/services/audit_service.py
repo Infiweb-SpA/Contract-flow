@@ -136,6 +136,19 @@ def _format_payload(action: str, payload: dict) -> str:
         if templates or manual:
             parts.append(f"{templates} de plantilla y {manual} manual(es)")
 
+    elif action == 'WRITE_DENIED':
+        fields = payload.get('denied_fields', [])
+        if fields:
+            parts.append('Campos ignorados: ' + ', '.join(fields))
+
+    elif action == 'DECREE_ISSUED':
+        if payload.get('decline_number'):
+            parts.append(f"Decreto N° {payload['decline_number']}")
+
+    elif action == 'SIGNATURE_SECRETARY':
+        if payload.get('validation_code'):
+            parts.append(f"Código: {payload['validation_code']}")
+
     elif action in ('DOCUMENT_SIGNED', 'CONTRACT_SIGNED'):
         if payload.get('signer_name'):
             parts.append(f"Firmante: {payload['signer_name']}")
@@ -169,6 +182,12 @@ def _status_label(status_code: str) -> str:
     labels = {
         'BORRADOR': 'Borrador',
         'CREADO_PARA_FIRMA': 'Creado para Firma',
+        'EMITIDO': 'Emitido',
+        'EN_VISACION': 'En Visación',
+        'VISADO': 'Visado',
+        'SIAPER_PENDIENTE': 'SIAPER Pendiente',
+        'REGISTRADO': 'Registrado',
+        'REPARADO': 'Reparado',
         'INGRESADO': 'Ingresado',
         'EN_EJECUCION': 'En Ejecución',
         'FINALIZADO': 'Finalizado',

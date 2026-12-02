@@ -32,42 +32,44 @@ with app.app_context():
     # ============================================================
     # USUARIOS (todos los roles para probar el circuito completo)
     # ============================================================
+    # Credenciales estaticas (ver credentials.py). Se reutilizan los ruts canonicos
+    # para no duplicar usuarios si se ejecuta despues de seed_test_users.py.
     users_data = [
         {
-            'rut': '11111111-1',
-            'first_name': 'Administrador',
-            'last_name': 'SIGH-MUNI',
-            'email': 'admin@muni.cl',
+            'rut': '10000001-1',
+            'first_name': 'Admin Rrhh',
+            'last_name': 'Prueba',
+            'email': 'admin_rrhh@muni.cl',
             'role': 'ADMIN_RRHH',
             'dept_code': 'DIDECO',
-            'password': 'admin123'
+            'password': 'admin_rrhh@123'
         },
         {
-            'rut': '22222222-2',
-            'first_name': 'Juan',
-            'last_name': 'Martínez Jefe',
-            'email': 'jefe@muni.cl',
+            'rut': '10000006-6',
+            'first_name': 'Jefe Depto',
+            'last_name': 'Prueba',
+            'email': 'jefe_depto@muni.cl',
             'role': 'JEFE_DEPTO',
             'dept_code': 'DIDECO',
-            'password': 'jefe123'
+            'password': 'jefe_depto@123'
         },
         {
-            'rut': '33333333-3',
-            'first_name': 'Patricia',
-            'last_name': 'Muñoz Auditora',
+            'rut': '10000003-3',
+            'first_name': 'Auditor',
+            'last_name': 'Prueba',
             'email': 'auditor@muni.cl',
             'role': 'AUDITOR',
             'dept_code': 'SECPLA',
-            'password': 'auditor123'
+            'password': 'auditor@123'
         },
         {
-            'rut': '44444444-4',
-            'first_name': 'Super',
-            'last_name': 'Admin Root',
-            'email': 'super@muni.cl',
+            'rut': '10000008-8',
+            'first_name': 'Superadmin',
+            'last_name': 'Prueba',
+            'email': 'superadmin@muni.cl',
             'role': 'SUPERADMIN',
             'dept_code': 'DIDECO',
-            'password': 'super123'
+            'password': 'superadmin@123'
         },
     ]
 
@@ -283,8 +285,9 @@ with app.app_context():
         print("-> Contrato CT-2026-0170 (Fonoaudiología) y funciones creados.")
 
     print("\n✅ Seed completado. Datos de prueba listos.")
-    print("\n--- CREDENCIALES DE PRUEBA ---")
-    print("ADMIN_RRHH:   admin@muni.cl   / admin123")
-    print("JEFE_DEPTO:   jefe@muni.cl    / jefe123")
-    print("AUDITOR:      auditor@muni.cl / auditor123")
-    print("SUPERADMIN:   super@muni.cl   / super123")
+    print("\n--- CREDENCIALES DE PRUEBA (ESTATICAS) ---")
+    print("ADMIN_RRHH:   admin_rrhh@muni.cl   / admin_rrhh@123")
+    print("JEFE_DEPTO:   jefe_depto@muni.cl   / jefe_depto@123")
+    print("AUDITOR:      auditor@muni.cl      / auditor@123")
+    print("SUPERADMIN:   superadmin@muni.cl    / superadmin@123")
+    print("(Credenciales completas en credentials.py / seed_test_users.py)")

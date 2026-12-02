@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Expediente Unificado #{{ contract.id }}{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 max-w-5xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-gray-800">Expediente unificado — Contrato {{ contract.contract_number }}</h1>
+
+  <section>
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">Contrato</h2>
+    <div class="grid grid-cols-2 gap-2 text-sm">
+      <div><span class="font-medium">Estado:</span> {{ contract.status_label }}</div>
+      <div><span class="font-medium">Prestador:</span> {{ contract.provider.full_name if contract.provider else '—' }}</div>
+      <div><span class="font-medium">Departamento:</span> {{ contract.department.name if contract.department else '—' }}</div>
+      <div><span class="font-medium">Monto mensual:</span> {{ '{:,.0f}'.format(contract.monthly_amount_gross) if contract.monthly_amount_gross else '—' }}</div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">Requerimiento</h2>
+    {% if requerimiento %}
+      <div class="text-sm space-y-1">
+        <div>#{{ requerimiento.id }} — {{ requerimiento.estado }}</div>
+        <div>Plazo: {{ requerimiento.plazo or '—' }}</div>
+        <div>Monto estimado: {{ '{:,.0f}'.format(requerimiento.monto_estimado) if requerimiento.monto_estimado else '—' }}{% if requerimiento.tipo_monto %} ({{ requerimiento.tipo_monto }}){% endif %}{% if requerimiento.duracion %} - {{ requerimiento.duracion }}{% endif %}</div>
+      </div>
+    {% else %}
+      <p class="text-sm text-gray-500">Sin requerimiento vinculado.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">CDP</h2>
+    {% if cdps %}
+      <ul class="text-sm list-disc pl-5">
+        {% for c in cdps %}
+          <li>Folio {{ c.folio }} — {{ '{:,.0f}'.format(c.monto) if c.monto else '—' }} ({{ c.estado }})</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-gray-500">Sin CDP registrado.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">Antecedentes del prestador</h2>
+    {% if provider_docs %}
+      <ul class="text-sm list-disc pl-5">
+        {% for d in provider_docs %}
+          <li>{{ d.doc_type }} — {{ d.status }}{% if d.expiry_date %} (vence {{ d.expiry_date }}){% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-gray-500">Sin documentos registrados.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">Visaciones</h2>
+    {% if visaciones %}
+      <ul class="text-sm list-disc pl-5">
+        {% for v in visaciones %}
+          <li>{{ v.stage.name if v.stage else 'Etapa' }} — {{ v.accion }} ({{ v.created_at.strftime('%d-%m-%Y') }})</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-gray-500">Sin visaciones registradas.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">Firmas</h2>
+    {% if signatures %}
+      <ul class="text-sm list-disc pl-5">
+        {% for s in signatures %}
+          <li>{{ s.signer_kind }} — {{ s.signer_name }} ({{ s.signed_at.strftime('%d-%m-%Y %H:%M') }})</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-gray-500">Sin firmas registradas.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">SIAPER</h2>
+    {% if siaper %}
+      <div class="text-sm">{{ siaper.estado }} — plazo límite {{ siaper.plazo_limite }}</div>
+    {% else %}
+      <p class="text-sm text-gray-500">Sin registro SIAPER.</p>
+    {% endif %}
+  </section>
+
+  <div class="pt-2">
+    <a href="{{ url_for('contract_builder.detail', contract_id=contract.id) }}" class="text-sm text-blue-600 hover:underline">← Volver al contrato</a>
+  </div>
+</div>
+{% endblock %}
