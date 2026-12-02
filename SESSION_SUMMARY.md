@@ -1,7 +1,7 @@
 # Resumen de Sesión — Contract Flow (SIGH-MUNI)
 
 ## Fecha
-2026-11-28 (actualización)
+2026-12-02 (actualización: auditoría + cierre parcial de FASES 1/3/9)
 
 ## Trabajo realizado
 
@@ -57,24 +57,43 @@
 - Modelos `Municipality`, `ClauseTemplate`, `SiaperRegistration`.
 - Migraciones correspondientes.
 
+### Cierre FASE 1 — WRITE_DENIED + firma por rol (2026-12-02)
+- `_detect_denied_fields()` / `_report_write_denied()` en `contract_builder.py`: campos prohibidos se ignoran, se avisa con flash y se registran en bitácora (`WRITE_DENIED` con `denied_fields`).
+- En edición no se avisa por campos reenviados sin cambio; `write_vistos` ahora gating real en edit.
+- `WRITE_DENIED`, `DECREE_ISSUED`, `SIGNATURE_SECRETARY` agregados al catálogo de `notification_service` y al formateador de `audit_service`.
+- Panel OTP de `preview_template.html` visible solo según `sign_options` (`pdf_generator.py`): USER/Alcalde/Prestador/Secretario; servidor sigue validando.
+- Eliminados los modales de dibujo libre y su JS de `create.html`/`edit.html` (FASE 1.4).
+- UI por rol (FASE 1.5): secciones `provider_data`, `budget`, `functions`, `vistos` y `change_status` se renderizan deshabilitadas con aviso "solo lectura para su rol" (fieldset + JS), usando `g.can_write`.
+
+### Suite pytest base (FASE 9 adelantada)
+- `tests/conftest.py`, `tests/test_csrf.py`, `tests/test_permissions.py`; `pytest`/`pytest-flask` en `requirements.txt`.
+- `python -m pytest -q`: **30 passed** (CSRF, matriz rol×sección, WRITE_DENIED, permisos de firma) + 3 smoke de plantillas => **34 passed**.
+
+### FASE 3.4 — correos
+- `config.py`: falla en producción si `RESEND_TEST_TO` está definido o si `RESEND_FROM_EMAIL` usa `@resend.dev`. `.env.example` reparado y documentado.
+- `change-email` envía OTP a la nueva dirección; nuevo `confirm-email` aplica el cambio solo tras verificar; `resend` y UI en `profile.html`.
+- Token CSRF agregado al formulario de preferencias de notificaciones.
+
+### Auditoría y documentación
+- `AUDITORIA_RESULTADO.md` nuevo: discrepancias, P0/P1/P2 e ítems a re-marcar.
+- Checkboxes de `plan_de_desarrollo.md` y `plan_brechas.md` sincronizados con el código real.
+
 ## Archivos clave modificados
 - app/__init__.py, app/models/*, app/routes/*, app/templates/*, migrate_*.py, plan_de_desarrollo.md.
 
 ## Pendientes principales
-- Tests pytest (matriz de permisos, CSRF).
-- UI de requerimientos/CDP/expediente unificado.
-- Circuito de visaciones y subrogaciones (UI).
-- Multi-tenant routing y onboarding.
-- Motor de plantillas y SIAPER (UI/alertas).
-- Endurecimiento comercial y docs (FASE 9).
-- Validación de dominio Resend (infra).
+- FASE 4: máquina de estados completa, gate CDP y vista de expediente unificado.
+- FASE 5: descubrimiento con la muni, orden real de visaciones, carril de Control, UI de subrogaciones y alertas de estancamiento.
+- FASE 6–8: multi-tenant, motor de plantillas/CONSIDERANDOS y SIAPER.
+- FASE 9: ampliar tests, seguridad de uploads/secretos (P0), reescritura de README/docs y validación jurídica.
+- Infra: publicar SPF/DKIM y fijar `RESEND_FROM_EMAIL` definitivo; vaciar `RESEND_TEST_TO` y rotar API key antes de producción.
 
 ## Próximos pasos sugeridos
-1. Completar UI de FASE 4 (requerimientos/CDP).
-2. Implementar circuito de visaciones (FASE 5).
-3. Agregar tests pytest básicos.
-4. Ejecutar auditoría con `AUDITORIA_PLAN_PROMPT.md`.
+1. Corregir los P0 de `AUDITORIA_RESULTADO.md` (correos, SECRET_KEY, uploads).
+2. Completar FASE 4 (estados + expediente unificado + gate CDP).
+3. Aplicar el cuestionario §8 de `plan_brechas.md` y cerrar FASE 5.
+4. Seguir con FASE 6–9.
 
 ## Notas
-- Se creó usuario de prueba `secretario@muni.cl` / `secretario123`.
-- La contraseña del superadmin se restableció a `super123` (cambiar en producción).
+- Credenciales de desarrollo estaticas: ver `muni-sigh-app/CREDENTIALS.md` y `muni-sigh-app/credentials.py` (superadmin@muni.cl / superadmin@123, etc.).
+- Login incluye boton "ojito" para mostrar la contraseña mientras se mantiene presionado.

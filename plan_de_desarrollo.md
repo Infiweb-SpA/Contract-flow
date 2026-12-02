@@ -1,6 +1,6 @@
 # Plan de Desarrollo — SIGH-MUNI (Contract Flow)
 
-> **Última actualización:** 2026-11-23
+> **Última actualización:** 2026-12-02 (auditoría `AUDITORIA_RESULTADO.md`; checkboxes corregidos frente al código)
 > **Documento maestro de brechas y decisiones:** `plan_brechas.md` (raíz del repo). Este plan de desarrollo se alinea con sus FASES 1–9 (§6) y su mapeo (§7).
 > **Leyenda:** `[x]` = verificado como realizado en código al 2026-11-23 · `[ ]` = pendiente · `[~]` = parcial.
 > **Regla de oro:** los catálogos nuevos (permisos, tipos de documento, textos fijos, etapas de visación, política de firma) nacen como **datos configurables**, no hardcodeados a Cunco, para no rehacer trabajo al llegar multi-tenant.
@@ -16,7 +16,7 @@
 - [x] Cambio de contraseña: `ChangePasswordForm`, `POST /auth/profile/change-password` con reautenticación, mín. 8, auditoría `USER_PASSWORD_CHANGE`. (`app/auth/routes.py`, `forms.py`)
 - [x] Cambio de correo: `ChangeEmailForm`, `POST /auth/profile/change-email` con unicidad + reautenticación, auditoría `USER_EMAIL_CHANGE`.
 - [x] UI `templates/auth/profile.html` con secciones de correo y contraseña.
-- [ ] Verificación por correo del nuevo email → **reubicado a FASE 3.4** (hoy el cambio se aplica directo, sin verificar la nueva dirección).
+- [x] Verificación por correo del nuevo email (FASE 3.4): `change-email` envía OTP a la nueva dirección y `confirm-email` aplica el cambio solo tras verificarlo. *(Antes reubicado como pendiente.)*
 
 ### A.2 Decretos previos y VISTOS — estructura Cunco (ex FASE 1)
 - [x] Tablas `contract_decrees` (instancias snapshot) + `decree_templates` (catálogo maestro anual). (`app/models/decree.py`)
@@ -66,7 +66,7 @@
 - [x] `POST /contracts/<id>/sign` refactorizado con OTP; `sign-mayor` (OTP Alcalde); `sign-provider` (OTP al correo del prestador); `otp/request` por tipo de firmante; UI panel OTP en `preview_template.html`.
 - [x] `POST /decrees/<id>/otp/request` + `activate` (OTP + firma Alcalde); `decrees/activate.html`; activación solo con `sign_decree`; firma del Alcalde de decretos activos se precarga en el bloque de firma del contrato.
 - [~] **Bloqueo de firma del honorario sin correo:** hecho en servidor (`otp/request` y `sign-provider` rechazan si el prestador no tiene email). **Falta** marcar email como obligatorio en el modal de prestador → **reubicado a FASE 3.3**.
-- [ ] Auditoría OTP (`OTP_REQUESTED/VERIFIED/FAILED`, `SIGNATURE_OTP_INVALID`, `PROVIDER_EMAIL_MISSING`) + rate limiting → **reubicado a FASE 3.3** (verificado: no implementado).
+- [~] Auditoría OTP + rate limiting → **FASE 3.3**: `OTP_REQUESTED/VERIFIED/FAILED` y rate limiting por IP+entidad en memoria implementados; faltan `SIGNATURE_OTP_INVALID`, `PROVIDER_EMAIL_MISSING` y persistencia del rate limiting.
 
 ### A.7 Otros hitos verificados
 - [x] Autenticación RUT/Email + contraseña (Werkzeug), sesiones, RBAC por rol. Dashboard con métricas y filtro por departamento. (`app/routes/dashboard.py`)
@@ -127,15 +127,15 @@
 | Cambios de estado | — | ✅ | — | — | — | — | ✅ |
 
 #### 1.2 Enforcement en servidor
-- [~] POST `/contracts/create` y `/<id>/edit`: whitelist de campos según permisos de la sesión (gating implementado; falta flash/auditoría `WRITE_DENIED`).
-- [x] `sign-mayor`: restringir `@role_required` a **solo ALCALDE** (hoy acepta ADMIN_RRHH, SUPERADMIN, JEFE_DEPTO, FINANZAS_CONTROL, ALCALDE).
+- [x] POST `/contracts/create` y `/<id>/edit`: whitelist de campos según permisos de la sesión + flash y auditoría `WRITE_DENIED` (2026-12-02).
+- [~] `sign-mayor`: bloqueo efectivo por `has_permission('sign_mayor')` (solo ALCALDE según seed); el decorador `@role_required` todavía incluye a SUPERADMIN, que es rechazado por permiso.
 - [x] `sign-provider`: operador con `sign_provider_assisted` (ADMIN_RRHH/SUPERADMIN); OTP al correo del prestador; `operator_user_id` registrado.
-- [x] Nuevo `POST /contracts/<id>/sign-secretary`: solo SECRETARIO_MUNICIPAL; OTP + rúbrica + asignación `decline_number`/`decline_date` en una transacción → estado `EMITIDO` + auditoría `DECREE_ISSUED`.
+- [~] Nuevo `POST /contracts/<id>/sign-secretary`: OTP + rúbrica + asignación `decline_number`/`decline_date` en una transacción → estado `EMITIDO` + auditoría `DECREE_ISSUED`. El permiso `sign_secretary` limita el uso real al Secretario, pero el decorador aún acepta SUPERADMIN.
 - [x] `POST /contracts/<id>/otp/request`: nuevo purpose `CONTRACT_SIGN_SECRETARY`; restringir `signer_kind` según rol.
 
 #### 1.3 Numeración del decreto
 - [x] `decline_number`/`decline_date` salen del formulario create/edit (solo lectura si ya existen).
-- [x] Correlativo anual sugerido (secuencia año + último número; formato configurable a futuro), editable por el Secretario.
+- [~] Correlativo sugerido: existe `DEC-{año}-{correlativo}`, pero la secuencia cuenta **todos los años** y el formato no es configurable; pendiente secuencia por año y edición por Secretario.
 - [x] Estado `EMITIDO` agregado: `BORRADOR → CREADO_PARA_FIRMA → EMITIDO → INGRESADO → EN_EJECUCION → FINALIZADO` (refinamiento completo en FASE 4).
 
 #### 1.4 Eliminación de firmas libres
@@ -143,13 +143,13 @@
 - [x] Migración de datos existentes: documentos ya emitidos conservan render legacy; nuevos documentos solo vía `ContractSignature` + OTP.
 
 #### 1.5 UI
-- [x] `can_write(section)` en contexto de create/edit/preview; secciones en solo-lectura con candado y tooltip de rol.
+- [x] `can_write(section)` en contexto de create/edit/preview: secciones restringidas (`provider_data`, `budget`, `functions`, `vistos`, `change_status`) se renderizan deshabilitadas con aviso "solo lectura para su rol" (2026-12-02); `contract_terms` sigue editable para los creadores.
 - [x] Panel "Firmar y numerar decreto" exclusivo del Secretario en detail/preview.
-- [~] Modal de firma visible solo para el rol propio; navbar y admin de roles actualizados.
+- [x] Modal/panel de firma visible solo para el rol propio (2026-12-02): `sign_options` en `pdf_generator.py` + `preview_template.html`; se eliminaron los modales de dibujo libre de create/edit.
 
 #### 1.6 Auditoría y tests
-- [~] Eventos `WRITE_DENIED`, `DECREE_ISSUED`, `SIGNATURE_SECRETARY` (integración `notification_service`) — `DECREE_ISSUED` y `SIGNATURE_SECRETARY` implementados; `WRITE_DENIED` pendiente.
-- [ ] Tests pytest: matriz rol×sección (permitido/denegado), firma restringida por rol, numeración exclusiva del Secretario, CSRF activo.
+- [~] Eventos `WRITE_DENIED`, `DECREE_ISSUED`, `SIGNATURE_SECRETARY`: registro en bitácora y catálogo de `notification_service` implementados (2026-12-02); falta confirmar la entrega de notificaciones en el piloto.
+- [x] Tests pytest base (2026-12-02): `tests/test_csrf.py` y `tests/test_permissions.py` — CSRF activo, matriz rol×sección, `WRITE_DENIED`, permisos de firma. `python -m pytest -q`: 34 passed (30 base + 4 smoke de plantillas/hash). Pendiente ampliar a OTP, estados, gates, SIAPER y OCR (FASE 9).
 
 **Criterios de aceptación:** cada rol solo escribe sus secciones (servidor rechaza el resto); solo ALCALDE firma como Alcalde; solo SECRETARIO_MUNICIPAL numera y firma el decreto; SUPERADMIN no firma; validaciones de fecha/monto activas; sin campos de firma dibujables libres.
 
@@ -165,7 +165,7 @@
 - [x] Requisitos por modo: **kit mínimo express** (CEDULA + DJ_INHABILIDADES + TITULO_EXPERTO) vs. carpeta completa estándar.
 
 #### 2.2 UI Antecedentes
-- [x] Ítem navbar "Antecedentes" junto a "Crear contrato": lista de prestadores con semáforo de carpeta (completa/incompleta/vencida) + filtros.
+- [~] Ítem navbar "Antecedentes" junto a "Crear contrato": lista de prestadores con estado de carpeta `express_ok`; faltan semáforo de vencimiento y filtros.
 - [x] Vista de carpeta por prestador: upload por tipo, fechas emisión/vencimiento, verificación RRHH (VERIFICADO/RECHAZADO + observación), preview/descarga.
 - [~] Checklist de completitud en la ficha del contrato (en carpeta; falta en ficha de contrato).
 - [ ] Generador de **DJ de inhabilidades** prellenada (Ley 18.575) desde datos del prestador.
@@ -176,7 +176,7 @@
 - [ ] Flag `carpeta_pendiente` en contrato/prestador + banner de documentos faltantes en detail.
 - [x] **Gate:** `sign-secretary` bloqueado si el kit mínimo no está VERIFICADO; mensaje claro de qué falta.
 - [ ] Resto de documentos adjuntables después, con alertas de plazo configurable.
-- [x] Auditoría `PROVIDER_DOC_UPLOADED/VERIFIED/REJECTED`, `EXPRESS_FOLDER_PENDING` — uploaded/verified/rejected implementados.
+- [~] Auditoría `PROVIDER_DOC_UPLOADED/VERIFIED/REJECTED`, `EXPRESS_FOLDER_PENDING` — uploaded/verified/rejected implementados; falta `EXPRESS_FOLDER_PENDING`.
 
 #### 2.4 Permisos
 - [x] `write_provider_documents` (ADMIN_RRHH, SUPERADMIN), `verify_provider_documents` (ADMIN_RRHH); JEFE_DEPTO lectura. Matriz actualizada.
@@ -196,20 +196,20 @@
 - [~] Gates de firma configurables que se activan al existir el módulo: visaciones completas (FASE 5), CDP (FASE 4), carpeta/kit mínimo (FASE 2) — kit mínimo ya gateado en sign-secretary.
 
 #### 3.2 FEA complementaria y política por muni
-- [x] Ruta upload/OCR existente como ingesta de documento firmado externamente (FEA): registro de hash del PDF externo + vinculación al expediente + estado `FIRMADO_EXTERNO`.
-- [x] `signature_policy` configurable: `AGIL_INTERNA` / `FEA_EXTERNA` / `HIBRIDA` (por firmante). Single-tenant como config; por tenant en FASE 6.
+- [~] Ruta upload/OCR existente como ingesta de documento firmado externamente (FEA): hay hash en bitácora y cambio de estado, pero falta entidad de firma/vínculo al expediente y estado `FIRMADO_EXTERNO` consistente.
+- [~] `signature_policy` configurable: `AGIL_INTERNA` / `FEA_EXTERNA` / `HIBRIDA` existe en config y modelo tenant, pero **ningún endpoint la consulta** (política por firmante pendiente).
 - [x] Página pública de validación por código (QR) sin login: `/validar/<codigo>` → firmante, fecha, hash, estado.
 
 #### 3.3 Seguridad OTP *(reubica pendientes 7.5 y 7.6 del plan anterior)*
-- [x] **Marcar email como obligatorio en el modal de prestador** (create/edit) + validación en `quick-add` (hoy `m_email` es opcional y el servidor acepta email vacío). *(7.5 parcial: el bloqueo de firma sin correo en servidor ya está hecho.)*
-- [x] Rate limiting OTP (por IP + por entidad) en `otp/request`.
-- [x] Auditoría OTP: `OTP_REQUESTED`, `OTP_VERIFIED`, `OTP_FAILED`, `SIGNATURE_OTP_INVALID`, `PROVIDER_EMAIL_MISSING`.
-- [x] `SECRET_KEY` sin fallback dev en producción (fail-fast si no está definida).
+- [~] **Marcar email como obligatorio en el modal de prestador** (create/edit): el servidor rechaza email vacío, pero `m_email` del modal no tiene `required`. *(7.5 parcial: bloqueo de firma sin correo en servidor ya hecho.)*
+- [~] Rate limiting OTP (por IP + por entidad) en `otp/request`: implementado en memoria; no persiste ni cubre múltiples workers.
+- [~] Auditoría OTP: `OTP_REQUESTED`, `OTP_VERIFIED`, `OTP_FAILED` implementados; faltan `SIGNATURE_OTP_INVALID` y `PROVIDER_EMAIL_MISSING`.
+- [~] `SECRET_KEY` sin fallback dev en producción: fail-fast implementado solo si `FLASK_ENV=production`; falta fijar esa variable en el despliegue.
 
 #### 3.4 Correos: envío formal *(reubica 0.2 y 2.2 opcional; tarea nueva de dominio)*
-- [ ] **Validar dominio remitente en Resend** (DNS SPF/DKIM) y configurar `RESEND_FROM_EMAIL` definitivo (ej. `no-reply@municipalidaddecunco.cl` o dominio del producto). Hoy: config default `onboarding@resend.dev`, service default `no-reply@municipalidaddecunco.cl` sin dominio verificado. **Es lo único que falta para el envío formal de correos.**
-- [x] Desactivar `RESEND_TEST_TO` en producción (hoy redirige todos los correos a un destinatario de prueba).
-- [ ] Verificación por correo del nuevo email en `change-email` (enviar código/ enlace de confirmación antes de aplicar el cambio). *(ex 0.2)*
+- [ ] **Validar dominio remitente en Resend** (DNS SPF/DKIM) y configurar `RESEND_FROM_EMAIL` definitivo (ej. `no-reply@municipalidaddecunco.cl` o dominio del producto). **Acción de infra pendiente**; el código ya falla en producción si se usa `@resend.dev` (2026-12-02).
+- [x] Desactivar `RESEND_TEST_TO` en producción: `config.py` falla al arrancar si está definido con `FLASK_ENV=production`; en desarrollo sigue activo en `.env` (limpiar antes de desplegar).
+- [x] Verificación por correo del nuevo email en `change-email`: OTP a la nueva dirección + `confirm-email` antes de aplicar el cambio (2026-12-02). *(ex 0.2)*
 - [ ] (Opcional) Matriz de suscripción por evento en el perfil del propio usuario. *(ex 2.2; hoy solo admin)*
 
 **Nota legal:** OTP + rúbrica + hash + bitácora = firma electrónica **simple** con evidencia robusta (Ley 19.799), no FEA (exige certificado de prestador acreditado). La FEA externa se ingiere como complemento. Validar con Jurídica/Control de Cunco antes de ofrecerlo como "cumple lo legal" (FASE 9).
@@ -256,7 +256,7 @@
 #### 5.1 Motor de visaciones
 - [x] Modelo `VisacionStage`: etapas funcionales (RRHH/FINANZAS/JURIDICA/CONTROL), orden, activa, mapeo a department/usuarios del tenant. **Configurable por datos**, flujo legal como default.
 - [x] Modelo `Visacion`: `contract_id`, `stage`, `user_id`, `accion` (VISAR/OBSERVAR/RECHAZAR), `observaciones`, `timestamp`.
-- [x] Circuito: borrador completo → `EN_VISACION` recorre etapas activas; observación devuelve al originador; rechazo termina. (implementado en /expediente)
+- [~] Circuito: borrador completo → `EN_VISACION` recorre etapas activas; observación devuelve al originador; rechazo termina. Hay acciones en `/expediente`, pero **sin orden real entre etapas** ni permisos por etapa (auditoría 2026-12-02).
 - [ ] Cada etapa usa los permisos de sección de FASE 1 + acción de visado.
 
 #### 5.2 Carril de Control Interno *(reubica ex FASE 5.3)*
@@ -296,7 +296,7 @@
 
 **Objetivo:** perfiles ESTANDAR_CGR (default) + CUNCO (variante); cláusulas y textos como datos; CONSIDERANDOS.
 
-- [x] Biblioteca de cláusulas estándar nacionales (`ClauseTemplate`) + edición por tenant. (modelo base)
+- [~] Biblioteca de cláusulas estándar nacionales (`ClauseTemplate`): modelo y tabla (modelo base); falta UI de edición por tenant.
 - [ ] Perfil **ESTANDAR_CGR**: contrato bilateral separado + decreto VISTOS → **CONSIDERANDOS** → RESOLUTIVA + imputación.
 - [ ] Perfil **CUNCO**: réplica actual de 3 hojas como variante (contrato integrado, testimonio en 3 ejemplares, jornada parametrizable).
 - [ ] Bloque CONSIDERANDOS: dinámicos (necesidad del servicio, CDP, calidad de experto) + fijos por tenant.
@@ -327,7 +327,7 @@
 
 *(Reubica la ex FASE 6 "Pruebas e Integración Final".)*
 
-- [ ] Suite pytest completa: aislamiento tenant, máquina de estados, gates, matriz de permisos, OTP, plazo SIAPER, smoke OCR.
+- [~] Suite pytest: base implementada (CSRF, matriz de permisos, `WRITE_DENIED`, 34 tests verdes); faltan aislamiento tenant, máquina de estados, gates, OTP, plazo SIAPER y smoke OCR.
 - [ ] Probar flujo completo con el PDF escaneado de prueba de Cunco; validar que OCR diferencie VISTOS/Decreto del cuerpo del contrato.
 - [ ] Verificar que las alertas por correo se despachen solo a roles suscritos.
 - [ ] Asegurar que la firma ágil quede incrustada sin alterar el formato original del PDF.
@@ -370,5 +370,5 @@
 - **Legal (jornada):** `hours_weekly` fija es indicio de subordinación (riesgo de recalificación laboral). Parametrizar y advertir.
 - **SIAPER:** sin API pública de CGR → tracking + export manual; plazo 15 días hábiles es obligación legal ya citada en los VISTOS.
 - **Documentación:** fuente de verdad = `plan_brechas.md` + este plan. README/Requerimientos/Contexto deben reescribirse (FASE 9).
-- **Seguridad:** CSRF global (FASE 1), rate limiting OTP (FASE 3), `SECRET_KEY` sin fallback dev (FASE 3), validación de uploads (FASE 9).
+- **Seguridad (auditoría 2026-12-02):** CSRF global `[x]`; rate limiting OTP `[~]` (en memoria); `SECRET_KEY` `[~]` (fail-fast solo con `FLASK_ENV=production`); validación de uploads `[ ]`; dominio Resend y `RESEND_TEST_TO` `[~]` en código, `[ ]` en infra; uploads bajo `/static` sin autenticar = riesgo P0 (ver `AUDITORIA_RESULTADO.md`).
 - **Correos:** todo el envío (Resend, OTP, notificaciones, suscripción granular, toggles) está operativo; solo falta **validar el dominio remitente** para el envío formal y desactivar `RESEND_TEST_TO` en producción (FASE 3.4).
