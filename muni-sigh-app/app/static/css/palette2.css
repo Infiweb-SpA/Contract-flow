@@ -3,6 +3,20 @@
    Celadon · Mint leaf · Raspberry red · Twilight indigo · Lime cream
    ========================================================================== */
 :root {
+    /* Fondo de página: crema lima → celadón → índigo claro (tema claro) */
+    --p3-page-bg: linear-gradient(135deg, #ffffe5 0%, #edf8f0 48%, #dae3f1 100%);
+    --p3-page-heading: #0e1725;
+    --p3-page-muted: #2b466e;
+    --p3-page-border: rgba(14, 23, 37, 0.14);
+
+    /* Selector de paleta sobre fondo claro */
+    --p3-switcher-bg: rgba(14, 23, 37, 0.08);
+    --p3-switcher-border: rgba(14, 23, 37, 0.18);
+    --p3-switcher-label: rgba(14, 23, 37, 0.78);
+    --p3-switcher-btn-border: rgba(14, 23, 37, 0.38);
+    --p3-switcher-btn-text: #0e1725;
+    --p3-switcher-text-shadow: none;
+
     --p3-orange-50:  #edf1f8;
     --p3-orange-100: #dae3f1;
     --p3-orange-200: #b6c8e2;

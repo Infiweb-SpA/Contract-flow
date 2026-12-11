@@ -7,10 +7,23 @@
 
 /* ── Fondo general y barra superior ─────────────────────────────────────── */
 body {
-    background-image: linear-gradient(135deg,
-        var(--p3-carbon-950) 0%,
-        var(--p3-ink-900) 55%,
-        var(--p3-carbon-900) 100%) !important;
+    background-image: var(--p3-page-bg,
+        linear-gradient(135deg, #111113 0%, #1a191a 55%, #18181b 100%)) !important;
+}
+
+/* Encabezados de página que van directamente sobre el fondo del body */
+h1[class~="text-white"],
+h2[class~="text-white"] { color: var(--p3-page-heading, #ffffff) !important; }
+
+p[class~="text-slate-300"],
+span[class~="text-slate-300"],
+a[class~="text-slate-300"] { color: var(--p3-page-muted, #b4b0b5) !important; }
+
+a[class~="text-slate-300"]:hover { color: var(--p3-page-heading, #ffffff) !important; }
+
+footer {
+    color: var(--p3-page-muted, #b4b0b5) !important;
+    border-top-color: var(--p3-page-border, rgba(255, 255, 255, 0.10)) !important;
 }
 
 nav.bg-slate-900 {
@@ -230,8 +243,8 @@ nav.bg-slate-900 {
     gap: 0.5rem;
     padding: 0.35rem 0.6rem;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--p3-switcher-bg, rgba(255, 255, 255, 0.08));
+    border: 1px solid var(--p3-switcher-border, rgba(255, 255, 255, 0.18));
     backdrop-filter: blur(6px);
 }
 
@@ -240,15 +253,15 @@ nav.bg-slate-900 {
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--p3-switcher-label, rgba(255, 255, 255, 0.85));
 }
 
 .palette-btn {
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 9999px;
-    border: 2px solid rgba(255, 255, 255, 0.45);
-    color: #ffffff;
+    border: 2px solid var(--p3-switcher-btn-border, rgba(255, 255, 255, 0.45));
+    color: var(--p3-switcher-btn-text, #ffffff);
     font-size: 0.7rem;
     font-weight: 800;
     display: inline-flex;
@@ -256,7 +269,7 @@ nav.bg-slate-900 {
     justify-content: center;
     cursor: pointer;
     transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    text-shadow: var(--p3-switcher-text-shadow, 0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
 .palette-btn:hover {
@@ -270,7 +283,7 @@ nav.bg-slate-900 {
 }
 
 .palette-btn[data-palette="1"] {
-    background: linear-gradient(135deg, #262626 0 38%, #acbfa4 38% 68%, #ff7f11 68%);
+    background: linear-gradient(135deg, #09212a 0 38%, #15b7a6 38% 68%, #ff9d00 68%);
 }
 
 .palette-btn[data-palette="2"] {

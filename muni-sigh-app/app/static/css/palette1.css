@@ -1,65 +1,84 @@
 /* ============================================================================
    PALETA 1 — Tema intercambiable
-   #262626 · #ACBFA4 · #E2E8CE · #FF7F11 · #FF1B1C
+   Cerulean · Light sea green · Apricot cream · Floral white · Grapefruit pink
    ========================================================================== */
 :root {
-    --p3-orange-50:  #fff2e6;
-    --p3-orange-100: #ffe5cc;
-    --p3-orange-200: #ffcc99;
-    --p3-orange-300: #ffb266;
-    --p3-orange-400: #ff9933;
-    --p3-orange-500: #ff7f11;
-    --p3-orange-600: #cc660e;
-    --p3-orange-700: #994c0a;
-    --p3-orange-800: #663307;
-    --p3-orange-900: #331903;
-    --p3-orange-950: #241202;
+    /* Fondo de página: crema → durazno → naranja (tema cálido y notorio) */
+    --p3-page-bg: linear-gradient(135deg, #fff5e5 0%, #ffd899 42%, #ffb133 100%);
+    --p3-page-heading: #241600;
+    --p3-page-muted: #663f00;
+    --p3-page-border: rgba(36, 22, 0, 0.16);
 
-    --p3-mint-50:  #f5f8f3;
-    --p3-mint-100: #eaf0e6;
-    --p3-mint-200: #d6e1ce;
-    --p3-mint-300: #c1d2b6;
-    --p3-mint-400: #adc39e;
-    --p3-mint-500: #98b486;
-    --p3-mint-600: #7a906b;
-    --p3-mint-700: #5b6c50;
-    --p3-mint-800: #3d4836;
-    --p3-mint-900: #1e241b;
-    --p3-mint-950: #161b14;
+    /* Selector de paleta sobre fondo claro */
+    --p3-switcher-bg: rgba(36, 22, 0, 0.08);
+    --p3-switcher-border: rgba(36, 22, 0, 0.18);
+    --p3-switcher-label: rgba(36, 22, 0, 0.78);
+    --p3-switcher-btn-border: rgba(36, 22, 0, 0.38);
+    --p3-switcher-btn-text: #241600;
+    --p3-switcher-text-shadow: none;
 
-    --p3-ink-50:  #f5f5f5;
-    --p3-ink-100: #e6e6e6;
-    --p3-ink-200: #cccccc;
-    --p3-ink-300: #b3b3b3;
-    --p3-ink-400: #999999;
-    --p3-ink-500: #808080;
-    --p3-ink-600: #666666;
-    --p3-ink-700: #4d4d4d;
-    --p3-ink-800: #333333;
-    --p3-ink-900: #262626;
-    --p3-ink-950: #1a1a1a;
+    /* Acento: apricot cream */
+    --p3-orange-50:  #fff5e5;
+    --p3-orange-100: #ffebcc;
+    --p3-orange-200: #ffd899;
+    --p3-orange-300: #ffc466;
+    --p3-orange-400: #ffb133;
+    --p3-orange-500: #ff9d00;
+    --p3-orange-600: #cc7e00;
+    --p3-orange-700: #995e00;
+    --p3-orange-800: #663f00;
+    --p3-orange-900: #331f00;
+    --p3-orange-950: #241600;
 
-    --p3-carbon-50:  #f2f2f2;
-    --p3-carbon-100: #e0e0e0;
-    --p3-carbon-200: #c2c2c2;
-    --p3-carbon-300: #a3a3a3;
-    --p3-carbon-400: #858585;
-    --p3-carbon-500: #666666;
-    --p3-carbon-600: #4d4d4d;
-    --p3-carbon-700: #3a3a3a;
-    --p3-carbon-800: #2e2e2e;
-    --p3-carbon-900: #262626;
-    --p3-carbon-950: #111111;
+    /* Éxito: light sea green */
+    --p3-mint-50:  #e8fcfa;
+    --p3-mint-100: #d1faf6;
+    --p3-mint-200: #a4f4ec;
+    --p3-mint-300: #76efe3;
+    --p3-mint-400: #48ead9;
+    --p3-mint-500: #1be4d0;
+    --p3-mint-600: #15b7a6;
+    --p3-mint-700: #10897d;
+    --p3-mint-800: #0b5b53;
+    --p3-mint-900: #052e2a;
+    --p3-mint-950: #04201d;
 
-    --p3-crimson-50:  #ffe8e8;
-    --p3-crimson-100: #ffd1d1;
-    --p3-crimson-200: #ffa3a3;
-    --p3-crimson-300: #ff7575;
-    --p3-crimson-400: #ff4747;
-    --p3-crimson-500: #ff1b1c;
-    --p3-crimson-600: #cc1616;
-    --p3-crimson-700: #991010;
-    --p3-crimson-800: #660b0b;
-    --p3-crimson-900: #330505;
-    --p3-crimson-950: #240404;
+    /* Textos y neutros: cerulean */
+    --p3-ink-50:  #eaf6fa;
+    --p3-ink-100: #d5edf6;
+    --p3-ink-200: #abdbed;
+    --p3-ink-300: #82c9e3;
+    --p3-ink-400: #58b7da;
+    --p3-ink-500: #2ea6d1;
+    --p3-ink-600: #2584a7;
+    --p3-ink-700: #1c637d;
+    --p3-ink-800: #124254;
+    --p3-ink-900: #09212a;
+    --p3-ink-950: #06171d;
+
+    /* Superficies: floral white */
+    --p3-carbon-50:  #fdf6e7;
+    --p3-carbon-100: #fcedcf;
+    --p3-carbon-200: #f9db9f;
+    --p3-carbon-300: #f6c96f;
+    --p3-carbon-400: #f3b73f;
+    --p3-carbon-500: #f0a50f;
+    --p3-carbon-600: #c0840c;
+    --p3-carbon-700: #906309;
+    --p3-carbon-800: #604206;
+    --p3-carbon-900: #302103;
+    --p3-carbon-950: #221702;
+
+    /* Peligro: grapefruit pink */
+    --p3-crimson-50:  #ffe6e6;
+    --p3-crimson-100: #ffccce;
+    --p3-crimson-200: #fe9a9d;
+    --p3-crimson-300: #fe676c;
+    --p3-crimson-400: #fe343b;
+    --p3-crimson-500: #fe010a;
+    --p3-crimson-600: #cb0108;
+    --p3-crimson-700: #980106;
+    --p3-crimson-800: #650104;
+    --p3-crimson-900: #330002;
+    --p3-crimson-950: #240001;
 }
