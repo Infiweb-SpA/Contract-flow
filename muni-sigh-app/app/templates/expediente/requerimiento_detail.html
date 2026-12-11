@@ -19,6 +19,9 @@
     <div><dt class="font-medium text-gray-600">Decreto delegación</dt><dd>{{ requerimiento.decreto_delegacion or '—' }}</dd></div>
     <div class="md:col-span-2"><dt class="font-medium text-gray-600">Cometido</dt><dd class="whitespace-pre-wrap">{{ requerimiento.cometido or '—' }}</dd></div>
     <div class="md:col-span-2"><dt class="font-medium text-gray-600">Justificación</dt><dd class="whitespace-pre-wrap">{{ requerimiento.justificacion or '—' }}</dd></div>
+    {% if requerimiento.observaciones %}
+    <div class="md:col-span-2"><dt class="font-medium text-gray-600">Observaciones / Motivo</dt><dd class="whitespace-pre-wrap">{{ requerimiento.observaciones }}</dd></div>
+    {% endif %}
     {% if requerimiento.fecha_autorizacion %}
     <div><dt class="font-medium text-gray-600">Autorizado por</dt><dd>{{ requerimiento.autorizador.full_name if requerimiento.autorizador else '—' }}</dd></div>
     <div><dt class="font-medium text-gray-600">Fecha autorización</dt><dd>{{ requerimiento.fecha_autorizacion.strftime('%d-%m-%Y %H:%M') }}</dd></div>
@@ -26,12 +29,15 @@
   </dl>
 
   {% if requerimiento.estado == 'SOLICITADO' %}
-  <div class="flex flex-wrap gap-3 mb-6">
-    <form method="POST" action="{{ url_for('expediente.requerimiento_autorizar', req_id=requerimiento.id) }}" class="flex gap-2 items-end">
-      <input type="text" name="decreto_delegacion" placeholder="Decreto de delegación (opcional)" class="border border-gray-300 rounded-md px-3 py-2 text-sm">
+  <div class="space-y-4 mb-6">
+    <form method="POST" action="{{ url_for('expediente.requerimiento_autorizar', req_id=requerimiento.id) }}" class="space-y-2">
+      <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wide">Observaciones (opcional)</label>
+      <textarea name="observaciones" rows="2" placeholder="Observaciones de la autorización (opcional)" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></textarea>
       <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">Autorizar</button>
     </form>
-    <form method="POST" action="{{ url_for('expediente.requerimiento_rechazar', req_id=requerimiento.id) }}" onsubmit="return confirm('¿Rechazar requerimiento?');">
+    <form method="POST" action="{{ url_for('expediente.requerimiento_rechazar', req_id=requerimiento.id) }}" class="space-y-2" onsubmit="return confirm('¿Rechazar requerimiento?');">
+      <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wide">Motivo del rechazo (obligatorio)</label>
+      <textarea name="observaciones" rows="2" required placeholder="Indique el motivo del rechazo" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></textarea>
       <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium">Rechazar</button>
     </form>
   </div>

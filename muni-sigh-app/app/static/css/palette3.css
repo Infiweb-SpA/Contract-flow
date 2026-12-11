@@ -1,0 +1,61 @@
+:root {
+    --p3-orange-50:  #fef6e6;
+    --p3-orange-100: #feedcd;
+    --p3-orange-200: #fddb9b;
+    --p3-orange-300: #fcc969;
+    --p3-orange-400: #fbb637;
+    --p3-orange-500: #faa405;
+    --p3-orange-600: #c88304;
+    --p3-orange-700: #966303;
+    --p3-orange-800: #644202;
+    --p3-orange-900: #322101;
+    --p3-orange-950: #231701;
+
+    --p3-mint-50:  #e5fff9;
+    --p3-mint-100: #ccfff2;
+    --p3-mint-200: #99ffe6;
+    --p3-mint-300: #66ffd9;
+    --p3-mint-400: #33ffcc;
+    --p3-mint-500: #00ffbf;
+    --p3-mint-600: #00cc99;
+    --p3-mint-700: #009973;
+    --p3-mint-800: #00664d;
+    --p3-mint-900: #003326;
+    --p3-mint-950: #00241b;
+
+    --p3-ink-50:  #f3f2f3;
+    --p3-ink-100: #e6e5e6;
+    --p3-ink-200: #cdcace;
+    --p3-ink-300: #b4b0b5;
+    --p3-ink-400: #9b969c;
+    --p3-ink-500: #827c83;
+    --p3-ink-600: #686369;
+    --p3-ink-700: #4e4a4f;
+    --p3-ink-800: #343135;
+    --p3-ink-900: #1a191a;
+    --p3-ink-950: #121112;
+
+    --p3-carbon-50:  #f2f2f3;
+    --p3-carbon-100: #e4e4e7;
+    --p3-carbon-200: #c9c9cf;
+    --p3-carbon-300: #afafb6;
+    --p3-carbon-400: #94949e;
+    --p3-carbon-500: #797986;
+    --p3-carbon-600: #61616b;
+    --p3-carbon-700: #494950;
+    --p3-carbon-800: #303036;
+    --p3-carbon-900: #18181b;
+    --p3-carbon-950: #111113;
+
+    --p3-crimson-50:  #fee6ea;
+    --p3-crimson-100: #fecdd4;
+    --p3-crimson-200: #fd9baa;
+    --p3-crimson-300: #fc697f;
+    --p3-crimson-400: #fb3754;
+    --p3-crimson-500: #fa052a;
+    --p3-crimson-600: #c80421;
+    --p3-crimson-700: #960319;
+    --p3-crimson-800: #640211;
+    --p3-crimson-900: #320108;
+    --p3-crimson-950: #230106;
+}

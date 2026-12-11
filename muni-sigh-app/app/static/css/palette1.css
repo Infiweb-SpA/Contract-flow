@@ -1,0 +1,65 @@
+/* ============================================================================
+   PALETA 1 — Tema intercambiable
+   #262626 · #ACBFA4 · #E2E8CE · #FF7F11 · #FF1B1C
+   ========================================================================== */
+:root {
+    --p3-orange-50:  #fff2e6;
+    --p3-orange-100: #ffe5cc;
+    --p3-orange-200: #ffcc99;
+    --p3-orange-300: #ffb266;
+    --p3-orange-400: #ff9933;
+    --p3-orange-500: #ff7f11;
+    --p3-orange-600: #cc660e;
+    --p3-orange-700: #994c0a;
+    --p3-orange-800: #663307;
+    --p3-orange-900: #331903;
+    --p3-orange-950: #241202;
+
+    --p3-mint-50:  #f5f8f3;
+    --p3-mint-100: #eaf0e6;
+    --p3-mint-200: #d6e1ce;
+    --p3-mint-300: #c1d2b6;
+    --p3-mint-400: #adc39e;
+    --p3-mint-500: #98b486;
+    --p3-mint-600: #7a906b;
+    --p3-mint-700: #5b6c50;
+    --p3-mint-800: #3d4836;
+    --p3-mint-900: #1e241b;
+    --p3-mint-950: #161b14;
+
+    --p3-ink-50:  #f5f5f5;
+    --p3-ink-100: #e6e6e6;
+    --p3-ink-200: #cccccc;
+    --p3-ink-300: #b3b3b3;
+    --p3-ink-400: #999999;
+    --p3-ink-500: #808080;
+    --p3-ink-600: #666666;
+    --p3-ink-700: #4d4d4d;
+    --p3-ink-800: #333333;
+    --p3-ink-900: #262626;
+    --p3-ink-950: #1a1a1a;
+
+    --p3-carbon-50:  #f2f2f2;
+    --p3-carbon-100: #e0e0e0;
+    --p3-carbon-200: #c2c2c2;
+    --p3-carbon-300: #a3a3a3;
+    --p3-carbon-400: #858585;
+    --p3-carbon-500: #666666;
+    --p3-carbon-600: #4d4d4d;
+    --p3-carbon-700: #3a3a3a;
+    --p3-carbon-800: #2e2e2e;
+    --p3-carbon-900: #262626;
+    --p3-carbon-950: #111111;
+
+    --p3-crimson-50:  #ffe8e8;
+    --p3-crimson-100: #ffd1d1;
+    --p3-crimson-200: #ffa3a3;
+    --p3-crimson-300: #ff7575;
+    --p3-crimson-400: #ff4747;
+    --p3-crimson-500: #ff1b1c;
+    --p3-crimson-600: #cc1616;
+    --p3-crimson-700: #991010;
+    --p3-crimson-800: #660b0b;
+    --p3-crimson-900: #330505;
+    --p3-crimson-950: #240404;
+}

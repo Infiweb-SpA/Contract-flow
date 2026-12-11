@@ -12,6 +12,7 @@ from app.services.audit_service import log_action, get_contract_audit_trail
 from app.services.pdf_generator import generate_contract_html, make_pdf_response, generate_contract_preview
 from app.services.ocr_service import extract_text_from_pdf, parse_contract_data, format_date_es, OCRCancelledException
 from app.services.otp_service import request_otp, verify_otp
+from app.services.budget_service import gate_saldo
 from sqlalchemy.exc import IntegrityError
 import os
 import hashlib
@@ -379,6 +380,12 @@ def create():
                 if expected > 0 and abs(total_contract_amount - expected) / expected > 0.05:
                     flash(f'Advertencia: el monto total ({total_contract_amount:,.0f}) difiere en más de 5% del monto mensual × meses ({expected:,.0f}).', 'warning')
 
+            # ── Gate de saldo de la bolsa presupuestaria (Validación de Saldo) ──
+            saldo_ok, saldo_disponible, saldo_msg = gate_saldo(start_date.year, total_contract_amount)
+            if not saldo_ok:
+                flash(saldo_msg, 'danger')
+                raise ValueError('saldo_insuficiente')
+
             # ── Nuevos campos (estructura Freire) ──
             contract_date_str = request.form.get('contract_date')
             budget_account = request.form.get('budget_account', '').strip()
@@ -610,6 +617,8 @@ def edit(contract_id):
             decline_date_str = request.form.get('decline_date')
             if _can_status:
                 contract.status = request.form.get('status', contract.status or 'BORRADOR')
+                if contract.status == 'TERMINADO_ANTICIPADO' and not contract.early_termination_date:
+                    contract.early_termination_date = datetime.now().date()
 
             # ── Validaciones de fechas y montos ──
             if not (contract.start_date < contract.end_date):
@@ -629,6 +638,16 @@ def edit(contract_id):
                 expected = contract.monthly_amount_gross * months
                 if expected > 0 and abs(contract.total_contract_amount - expected) / expected > 0.05:
                     flash(f'Advertencia: el monto total ({contract.total_contract_amount:,.0f}) difiere en más de 5% del monto mensual × meses ({expected:,.0f}).', 'warning')
+
+            # ── Gate de saldo de la bolsa presupuestaria (excluye la reserva propia) ──
+            saldo_ok, saldo_disponible, saldo_msg = gate_saldo(
+                contract.start_date.year,
+                contract.total_contract_amount,
+                exclude_contract_id=contract.id,
+            )
+            if not saldo_ok:
+                flash(saldo_msg, 'danger')
+                raise ValueError('saldo_insuficiente')
 
             contract_date_str = request.form.get('contract_date')
             if _can_terms:
@@ -1422,6 +1441,20 @@ def change_status(contract_id):
             return redirect(url_for('contract_builder.detail', contract_id=contract.id))
 
     if new_status in allowed:
+        if new_status == 'TERMINADO_ANTICIPADO':
+            date_str = (request.form.get('early_termination_date') or '').strip()
+            try:
+                term_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else datetime.now().date()
+            except ValueError:
+                flash('La fecha de término anticipado no es válida.', 'danger')
+                return redirect(url_for('contract_builder.detail', contract_id=contract.id))
+            if term_date < contract.start_date:
+                flash('La fecha de término anticipado no puede ser anterior al inicio del contrato.', 'danger')
+                return redirect(url_for('contract_builder.detail', contract_id=contract.id))
+            if term_date > contract.end_date:
+                term_date = contract.end_date
+            contract.early_termination_date = term_date
+
         contract.status = new_status
         current_user = get_current_user()
         contract.last_modified_by_user_id = current_user.id if current_user else None
@@ -1463,6 +1496,14 @@ def upload_external():
                 flash('El monto mensual debe ser mayor a 0.', 'danger')
                 return redirect(request.url)
 
+            # ── Gate de saldo de la bolsa presupuestaria (también en carga externa) ──
+            months = _months_between(start_date, end_date)
+            total_contract_amount = monthly_amount_gross * months
+            saldo_ok, _, saldo_msg = gate_saldo(start_date.year, total_contract_amount)
+            if not saldo_ok:
+                flash(saldo_msg, 'danger')
+                return redirect(request.url)
+
             if 'contract_pdf' not in request.files:
                 flash('Debe adjuntar el PDF del contrato.', 'danger')
                 return redirect(request.url)
@@ -1492,7 +1533,7 @@ def upload_external():
                     contract_number=contract_number,
                     position_title=position_title,
                     monthly_amount_gross=monthly_amount_gross,
-                    total_contract_amount=monthly_amount_gross,
+                    total_contract_amount=total_contract_amount,
                     start_date=start_date,
                     end_date=end_date,
                     pdf_file_path=filepath,

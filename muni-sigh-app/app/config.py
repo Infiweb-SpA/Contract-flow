@@ -81,3 +81,5 @@ class Config:
 
     # ── Módulo presupuestario pasivo (FASE 4.2) ──
     BUDGET_MODULE_INTEGRATION = False
+    # Porcentaje del saldo disponible bajo el cual se muestra alerta (0 = desactivada).
+    BUDGET_LOW_BALANCE_ALERT_PCT = float(os.environ.get('BUDGET_LOW_BALANCE_ALERT_PCT') or 20)

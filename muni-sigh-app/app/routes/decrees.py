@@ -75,7 +75,7 @@ def request_decree_otp(template_id):
     template = DecreeTemplate.query.get_or_404(template_id)
     current_user = get_current_user()
     if not (current_user and current_user.role == 'ALCALDE'):
-        return jsonify({'success': False, 'message': 'Solo el Alcalde puede activar decretos.'}), 403
+        return jsonify({'success': False, 'message': 'Solo el Alcalde puede aprobar decretos.'}), 403
     alcalde = User.query.filter_by(role='ALCALDE', is_active=1).first()
     if not alcalde or not alcalde.email:
         return jsonify({'success': False, 'message': 'No hay un usuario Alcalde activo con correo configurado.'}), 400
@@ -86,7 +86,7 @@ def request_decree_otp(template_id):
         entity_id=template.id,
         signer_kind='ALCALDE',
         created_by_user_id=current_user.id,
-        purpose_label='activación de decreto',
+        purpose_label='aprobación de decreto',
     )
     if not request_uuid:
         return jsonify({'success': False, 'message': 'No se pudo generar el código.'}), 500
@@ -109,7 +109,7 @@ def activate_page(template_id):
     template = DecreeTemplate.query.get_or_404(template_id)
     current_user = get_current_user()
     if not (current_user and current_user.role == 'ALCALDE'):
-        flash('Solo el Alcalde puede activar decretos.', 'danger')
+        flash('Solo el Alcalde puede aprobar decretos.', 'danger')
         return redirect(url_for('decrees.index'))
     return render_template('decrees/activate.html', template=template)
 
@@ -120,7 +120,7 @@ def activate(template_id):
     template = DecreeTemplate.query.get_or_404(template_id)
     current_user = get_current_user()
     if not (current_user and current_user.role == 'ALCALDE'):
-        flash('Solo el Alcalde puede activar decretos.', 'danger')
+        flash('Solo el Alcalde puede aprobar decretos.', 'danger')
         return redirect(url_for('decrees.index'))
 
     data = request.get_json(silent=True) or {}
@@ -167,7 +167,7 @@ def activate(template_id):
 
     return jsonify({
         'success': True,
-        'message': 'Decreto activado exitosamente.',
+        'message': 'Decreto aprobado exitosamente.',
         'validation_code': template.validation_code,
     })
 

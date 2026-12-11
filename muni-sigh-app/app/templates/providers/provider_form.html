@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Nuevo Prestador — SIGH-MUNI{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="mb-4 px-4 py-3 rounded-md text-sm {{ 'bg-green-50 text-green-700 border border-green-200' if category == 'success' else 'bg-red-50 text-red-700 border border-red-200' }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="mb-6 flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Nuevo Prestador</h1>
+            <p class="text-sm text-slate-300 mt-1">Los datos quedarán disponibles al crear un contrato en el selector de prestadores.</p>
+        </div>
+        <a href="{{ url_for('providers.antecedentes_list') }}" class="px-4 py-2 bg-white border border-slate-300 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-50">Volver</a>
+    </div>
+
+    <form method="POST" action="{{ url_for('providers.provider_create') }}" class="bg-white rounded-lg border border-slate-200 shadow-sm p-6 space-y-6">
+        <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Datos personales</p>
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-1">
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">RUT <span class="text-red-500">*</span></label>
+                        <input type="text" name="rut" required value="{{ form_data.get('rut', '') }}" placeholder="12.345.678-9" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Nombres <span class="text-red-500">*</span></label>
+                        <input type="text" name="first_name" required value="{{ form_data.get('first_name', '') }}" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Apellido paterno <span class="text-red-500">*</span></label>
+                        <input type="text" name="paternal_last_name" required value="{{ form_data.get('paternal_last_name', '') }}" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Apellido materno</label>
+                        <input type="text" name="maternal_last_name" value="{{ form_data.get('maternal_last_name', '') }}" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Profesión u oficio</label>
+                        <input type="text" name="profession_or_trade" value="{{ form_data.get('profession_or_trade', '') }}" placeholder="Ej: Ingeniero en Informática" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Fecha de nacimiento</label>
+                        <input type="date" name="birth_date" value="{{ form_data.get('birth_date', '') }}" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-600">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Nacionalidad</label>
+                        <input type="text" name="nationality" value="{{ form_data.get('nationality', 'Chilena') or 'Chilena' }}" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Estado civil</label>
+                        {% set civil = form_data.get('civil_status', '') %}
+                        <select name="civil_status" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white">
+                            <option value="">— Seleccione —</option>
+                            {% for opt in ['Soltero(a)', 'Casado(a)', 'Viudo(a)', 'Divorciado(a)', 'Separado(a)', 'Conviviente'] %}
+                            <option value="{{ opt }}" {% if civil == opt %}selected{% endif %}>{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Correo electrónico <span class="text-red-500">*</span></label>
+                        <input type="email" name="email" required value="{{ form_data.get('email', '') }}" placeholder="correo@ejemplo.cl" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                        <p class="text-[10px] text-slate-400 mt-1">Obligatorio para la firma OTP del prestador.</p>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Teléfono</label>
+                        <input type="text" name="phone" value="{{ form_data.get('phone', '') }}" placeholder="+56 9 1234 5678" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Domicilio</label>
+                    <input type="text" name="address" value="{{ form_data.get('address', '') }}" placeholder="Calle, número, comuna" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    <p class="text-[10px] text-slate-400 mt-1">Se precarga automáticamente en el contrato al seleccionar al prestador.</p>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Datos bancarios</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Banco</label>
+                    {% set bank = form_data.get('bank_name', '') %}
+                    <select name="bank_name" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white">
+                        <option value="">— Seleccione —</option>
+                        {% for opt in ['BancoEstado', 'Banco de Chile', 'Banco Santander', 'Banco BCI', 'Banco Falabella', 'Banco Scotiabank', 'Banco Itaú', 'Banco Consorcio', 'Banco Ripley', 'Banco Security', 'Banco BICE', 'Otro'] %}
+                        <option value="{{ opt }}" {% if bank == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Tipo de cuenta</label>
+                    {% set acct = form_data.get('account_type', '') %}
+                    <select name="account_type" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white">
+                        <option value="">— Seleccione —</option>
+                        {% for opt in ['Cuenta Corriente', 'Cuenta Vista', 'Cuenta de Ahorro', 'Cuenta RUT'] %}
+                        <option value="{{ opt }}" {% if acct == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Número de cuenta</label>
+                    <input type="text" name="account_number" value="{{ form_data.get('account_number', '') }}" placeholder="Ej: 00012345678" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <a href="{{ url_for('providers.antecedentes_list') }}" class="px-4 py-2 border border-slate-300 rounded-md text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancelar</a>
+            <button type="submit" class="px-4 py-2 bg-[#faa405] hover:bg-[#c88304] text-[#231701] rounded-md text-sm font-bold">Guardar prestador</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

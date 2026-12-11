@@ -3,6 +3,7 @@ from app.models.user import Department, User
 from app.models.provider import ServiceProvider, ProviderDocument, ProviderDocumentType, PROVIDER_DOC_TYPES, EXPRESS_KIT
 from app.models.requerimiento import Requerimiento
 from app.models.budget import BudgetCertificate
+from app.models.bolsa import BolsaPresupuestaria
 from app.models.visacion import VisacionStage, Visacion
 from app.models.subrogation import TemporarySubrogation
 from app.models.tenant import Municipality
@@ -24,6 +25,7 @@ __all__ = [
     'EXPRESS_KIT',
     'Requerimiento',
     'BudgetCertificate',
+    'BolsaPresupuestaria',
     'VisacionStage',
     'Visacion',
     'TemporarySubrogation',

@@ -35,6 +35,74 @@ def antecedentes_list():
     return render_template('providers/antecedentes_list.html', providers=providers, statuses=statuses)
 
 
+@providers_bp.route('/nuevo', methods=['GET', 'POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
+def provider_create():
+    """Registra un nuevo prestador desde el módulo de Antecedentes.
+
+    Los datos quedan disponibles automáticamente en el selector del formulario
+    de creación de contratos (que lista todos los ServiceProvider).
+    """
+    form_data = {}
+    if request.method == 'POST':
+        form_data = request.form.to_dict()
+        try:
+            from app.routes.contract_builder import _validate_rut_cl
+
+            rut = (request.form.get('rut') or '').strip()
+            first_name = (request.form.get('first_name') or '').strip()
+            paternal_last_name = (request.form.get('paternal_last_name') or '').strip()
+            maternal_last_name = (request.form.get('maternal_last_name') or '').strip()
+            email = (request.form.get('email') or '').strip()
+
+            if not _validate_rut_cl(rut):
+                raise ValueError('El RUT ingresado no es válido.')
+            if not first_name or not paternal_last_name:
+                raise ValueError('Nombres y apellido paterno son obligatorios.')
+            if not email or '@' not in email:
+                raise ValueError('El correo del prestador es obligatorio para la firma OTP.')
+            if ServiceProvider.query.filter_by(rut=rut).first():
+                raise ValueError('El RUT ingresado ya se encuentra registrado.')
+
+            birth_date = None
+            birth_date_str = (request.form.get('birth_date') or '').strip()
+            if birth_date_str:
+                try:
+                    birth_date = datetime.strptime(birth_date_str, '%Y-%m-%d').date()
+                except ValueError:
+                    raise ValueError('La fecha de nacimiento no es válida.')
+
+            provider = ServiceProvider(
+                rut=rut,
+                first_name=first_name,
+                paternal_last_name=paternal_last_name,
+                maternal_last_name=maternal_last_name or None,
+                email=email,
+                phone=(request.form.get('phone') or '').strip() or None,
+                address=(request.form.get('address') or '').strip() or None,
+                profession_or_trade=(request.form.get('profession_or_trade') or '').strip() or None,
+                nationality=(request.form.get('nationality') or '').strip() or 'Chilena',
+                civil_status=(request.form.get('civil_status') or '').strip() or None,
+                birth_date=birth_date,
+                bank_name=(request.form.get('bank_name') or '').strip() or None,
+                account_type=(request.form.get('account_type') or '').strip() or None,
+                account_number=(request.form.get('account_number') or '').strip() or None,
+            )
+            db.session.add(provider)
+            db.session.commit()
+
+            from app.services.audit_service import log_action
+            log_action('PROVIDER_CREATE', 'service_provider', provider.id,
+                       {'rut': rut, 'origen': 'antecedentes'})
+            flash('Prestador registrado correctamente. Ya puede cargar sus documentos.', 'success')
+            return redirect(url_for('providers.antecedentes_folder', provider_id=provider.id))
+        except Exception as e:
+            db.session.rollback()
+            flash('No se pudo registrar el prestador: {}'.format(e), 'danger')
+
+    return render_template('providers/provider_form.html', form_data=form_data)
+
 @providers_bp.route('/<int:provider_id>/antecedentes')
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')

@@ -953,6 +953,10 @@
                             <input type="text" id="m_phone" placeholder="+56 9 1234 5678" class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm input-institucional placeholder:text-slate-400">
                         </div>
                     </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Domicilio</label>
+                        <input type="text" id="m_address" placeholder="Calle, número, comuna" class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm input-institucional placeholder:text-slate-400">
+                    </div>
                 </div>
             </div>
             <!-- Datos Bancarios -->
@@ -2180,7 +2184,8 @@ function saveQuickProvider() {
         birth_date: document.getElementById('m_birth_date').value,
         bank_name: document.getElementById('m_bank_name').value,
         account_type: document.getElementById('m_account_type').value,
-        account_number: document.getElementById('m_account_number').value
+        account_number: document.getElementById('m_account_number').value,
+        address: document.getElementById('m_address').value
     };
 
     fetch("{{ url_for('contract_builder.quick_add_provider') }}", {
@@ -2196,7 +2201,7 @@ function saveQuickProvider() {
             toggleProviderModal(false);
 
             ['m_rut','m_first_name','m_paternal_last_name','m_maternal_last_name','m_email','m_phone',
-             'm_profession_or_trade','m_birth_date','m_account_number'].forEach(id => { document.getElementById(id).value = ''; });
+             'm_profession_or_trade','m_birth_date','m_account_number','m_address'].forEach(id => { document.getElementById(id).value = ''; });
             ['m_civil_status','m_bank_name','m_account_type'].forEach(id => { document.getElementById(id).selectedIndex = 0; });
             document.getElementById('m_nationality').value = 'Chilena';
 

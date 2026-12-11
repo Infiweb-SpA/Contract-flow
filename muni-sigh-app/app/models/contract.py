@@ -3,6 +3,28 @@ from datetime import datetime
 from app import db
 
 
+# ── Catálogo central de estados de contrato (código -> etiqueta) ──
+STATUS_LABELS = {
+    'BORRADOR': 'Borrador',
+    'CREADO_PARA_FIRMA': 'Creado para Firma',
+    'EN_VISACION': 'En Visacion',
+    'VISADO': 'Visado',
+    'OBSERVADO': 'Observado',
+    'RECHAZADO': 'Rechazado',
+    'INGRESADO': 'Ingresado',
+    'EN_EJECUCION': 'En Ejecucion',
+    'FINALIZADO': 'Finalizado',
+    'EMITIDO': 'Emitido',
+    'FIRMADO_EXTERNO': 'Firmado Externo',
+    'EN_FIRMA': 'En Firma',
+    'FIRMADO': 'Firmado',
+    'SIAPER_PENDIENTE': 'SIAPER Pendiente',
+    'REGISTRADO': 'Registrado',
+    'REPARADO': 'Reparado',
+    'TERMINADO_ANTICIPADO': 'Terminado Anticipado',
+}
+
+
 class Contract(db.Model):
     __tablename__ = 'contracts'
 
@@ -19,6 +41,7 @@ class Contract(db.Model):
     contract_number = db.Column(db.String(50), unique=True, nullable=False)
     decline_number = db.Column(db.String(50), nullable=True)
     decline_date = db.Column(db.Date, nullable=True)
+    early_termination_date = db.Column(db.Date, nullable=True)  # fecha de término anticipado (prorrateo de saldo)
     position_title = db.Column(db.String(150), nullable=False)
     program_name = db.Column(db.String(150), nullable=True)
     monthly_amount_gross = db.Column(db.Float, nullable=False)
@@ -71,26 +94,7 @@ class Contract(db.Model):
 
     @property
     def status_label(self):
-        labels = {
-            'BORRADOR': 'Borrador',
-            'CREADO_PARA_FIRMA': 'Creado para Firma',
-            'EN_VISACION': 'En Visacion',
-            'VISADO': 'Visado',
-            'OBSERVADO': 'Observado',
-            'RECHAZADO': 'Rechazado',
-            'INGRESADO': 'Ingresado',
-            'EN_EJECUCION': 'En Ejecucion',
-            'FINALIZADO': 'Finalizado',
-            'EMITIDO': 'Emitido',
-            'FIRMADO_EXTERNO': 'Firmado Externo',
-            'EN_FIRMA': 'En Firma',
-            'FIRMADO': 'Firmado',
-            'SIAPER_PENDIENTE': 'SIAPER Pendiente',
-            'REGISTRADO': 'Registrado',
-            'REPARADO': 'Reparado',
-            'TERMINADO_ANTICIPADO': 'Terminado Anticipado',
-        }
-        return labels.get(self.status, self.status)
+        return STATUS_LABELS.get(self.status, self.status)
 
     @property
     def creation_type_label(self):

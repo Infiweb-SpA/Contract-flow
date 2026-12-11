@@ -13,14 +13,14 @@
 
     <!-- Encabezado -->
     <div class="flex items-center gap-3">
-        <a href="{{ url_for('decrees.index') }}" class="text-slate-400 hover:text-slate-600 transition-colors">
+        <a href="{{ url_for('decrees.index') }}" class="text-slate-300 hover:text-white transition-colors">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         </a>
         <div>
-            <h1 class="text-xl font-bold text-slate-800">
+            <h1 class="text-xl font-bold text-white">
                 {% if template %}Editar Plantilla de Decreto{% else %}Nueva Plantilla de Decreto{% endif %}
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5">Catálogo maestro de VISTOS estandarizados del año municipal</p>
+            <p class="text-xs text-slate-300 mt-0.5">Catálogo maestro de VISTOS estandarizados del año municipal</p>
         </div>
     </div>
 
@@ -103,7 +103,7 @@
         <div class="flex justify-end gap-3 pt-2 border-t border-slate-100">
             <a href="{{ url_for('decrees.index') }}" class="text-sm font-semibold text-slate-500 hover:text-slate-700 px-4 py-2.5">Cancelar</a>
             <button type="submit"
-                class="bg-[#0f265c] hover:bg-[#1e3a8a] text-white text-sm font-semibold px-5 py-2.5 rounded-md shadow-sm transition-all active:scale-95">
+                class="bg-[#faa405] hover:bg-[#c88304] text-[#231701] text-sm font-bold px-5 py-2.5 rounded-md shadow-sm transition-all active:scale-95">
                 {{ 'Guardar Cambios' if template else 'Registrar Plantilla' }}
             </button>
         </div>

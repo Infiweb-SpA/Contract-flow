@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Activar Decreto {{ template.decree_number }}{% endblock %}
+{% block title %}Aprobar Decreto {{ template.decree_number }}{% endblock %}
 
 {% block content %}
 <div class="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-md border border-gray-200">
-    <h1 class="text-2xl font-bold text-gray-800 mb-2">Activar Decreto</h1>
+    <h1 class="text-2xl font-bold text-gray-800 mb-2">Aprobar Decreto</h1>
     <p class="text-sm text-gray-500 mb-4">{{ template.decree_number or 'Sin número' }} — {{ template.description[:80] }}</p>
 
     <div class="mb-4">
@@ -25,7 +25,7 @@
     </div>
 
     <button type="button" id="btn-activate" class="mt-4 px-4 py-2 bg-green-600 text-white rounded-md text-sm font-semibold hover:bg-green-700">
-        2. Activar decreto con firma
+        2. Aprobar decreto con firma
     </button>
 
     <div id="status" class="text-sm mt-3"></div>
@@ -71,7 +71,7 @@
         if (!requestUuid) { status.textContent = 'Primero solicite un código OTP.'; status.style.color='#b91c1c'; return; }
         if (!code) { status.textContent = 'Ingrese el código OTP.'; status.style.color='#b91c1c'; return; }
         var dataURL = canvas.toDataURL('image/png');
-        status.textContent = 'Activando...';
+        status.textContent = 'Aprobando...';
         status.style.color = '#475569';
         fetch('/decrees/{{ template.id }}/activate', {
             method: 'POST',
@@ -80,11 +80,11 @@
             body: JSON.stringify({ signature: dataURL, request_uuid: requestUuid, otp_code: code })
         }).then(r=>r.json()).then(function(res){
             if (res && res.success) {
-                status.textContent = 'Decreto activado. Código: ' + res.validation_code;
+                status.textContent = 'Decreto aprobado. Código: ' + res.validation_code;
                 status.style.color = '#166534';
                 setTimeout(function(){ window.location.href = '{{ url_for("decrees.index") }}'; }, 1200);
             } else {
-                status.textContent = (res && res.message) ? res.message : 'Error al activar.';
+                status.textContent = (res && res.message) ? res.message : 'Error al aprobar.';
                 status.style.color = '#b91c1c';
             }
         });

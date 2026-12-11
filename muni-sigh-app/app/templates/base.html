@@ -8,6 +8,40 @@
     {% block head %}{% endblock %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-base.css') }}">
+    <link rel="stylesheet" id="theme-palette-1" href="{{ url_for('static', filename='css/palette1.css') }}" disabled>
+    <link rel="stylesheet" id="theme-palette-2" href="{{ url_for('static', filename='css/palette2.css') }}" disabled>
+    <link rel="stylesheet" id="theme-palette-3" href="{{ url_for('static', filename='css/palette3.css') }}">
+    <script>
+    (function() {
+        var saved = '3';
+        try { saved = localStorage.getItem('sigh-palette') || '3'; } catch (e) {}
+        if (['1', '2', '3'].indexOf(saved) === -1) { saved = '3'; }
+
+        function applyPalette(name, persist) {
+            ['1', '2', '3'].forEach(function(p) {
+                var link = document.getElementById('theme-palette-' + p);
+                if (link) { link.disabled = (p !== name); }
+                var btn = document.querySelector('.palette-btn[data-palette="' + p + '"]');
+                if (btn) { btn.classList.toggle('is-active', p === name); }
+            });
+            document.documentElement.setAttribute('data-palette', name);
+            if (persist) {
+                try { localStorage.setItem('sigh-palette', name); } catch (e) {}
+            }
+        }
+
+        window.setPalette = function(name) { applyPalette(name, true); };
+
+        // Aplicar el tema guardado antes de pintar el cuerpo.
+        ['1', '2', '3'].forEach(function(p) {
+            var link = document.getElementById('theme-palette-' + p);
+            if (link) { link.disabled = (p !== saved); }
+        });
+        document.documentElement.setAttribute('data-palette', saved);
+        document.addEventListener('DOMContentLoaded', function() { applyPalette(saved, false); });
+    })();
+    </script>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col font-sans bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-slate-900">
 
@@ -45,6 +79,13 @@
                         class="flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white transition border border-white/20 bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-md"
                         title="Expediente pre-contractual">
                         Expediente
+                    </a>
+                    {% endif %}
+                    {% if session.get('user_role') in ['FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN'] %}
+                    <a href="{{ url_for('expediente.presupuesto') }}"
+                        class="flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white transition border border-white/20 bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-md"
+                        title="Bolsa presupuestaria de honorarios">
+                        Presupuesto
                     </a>
                     {% endif %}
                     {% if 'write_provider_documents' in g.user_perms or 'verify_provider_documents' in g.user_perms or 'view_contract' in g.user_perms %}

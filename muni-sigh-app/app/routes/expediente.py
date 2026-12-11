@@ -9,11 +9,13 @@ from app.auth.utils import login_required, role_required, get_current_user
 from app.models.user import Department, User
 from app.models.requerimiento import Requerimiento
 from app.models.budget import BudgetCertificate
+from app.models.bolsa import BolsaPresupuestaria
 from app.models.contract import Contract, ContractSignature
 from app.models.visacion import Visacion, VisacionStage
 from app.models.provider import ProviderDocument
 from app.models.siaper import SiaperRegistration
 from app.services.audit_service import log_action
+from app.services.budget_service import estado_bolsa, current_year
 
 expediente_bp = Blueprint('expediente', __name__, url_prefix='/expediente')
 
@@ -107,13 +109,13 @@ def requerimiento_autorizar(req_id):
     r.estado = 'AUTORIZADO'
     r.autorizado_por = current_user.id if current_user else None
     r.fecha_autorizacion = datetime.utcnow()
-    dd = (request.form.get('decreto_delegacion') or '').strip()
-    if dd:
-        r.decreto_delegacion = dd
+    observaciones = (request.form.get('observaciones') or '').strip()
+    r.observaciones = observaciones or None
     db.session.commit()
     log_action('REQUERIMIENTO_AUTORIZADO', 'requerimiento', r.id, {
         'autorizado_por': r.autorizado_por,
         'decreto_delegacion': r.decreto_delegacion,
+        'observaciones': r.observaciones,
     })
     flash('Requerimiento autorizado.', 'success')
     return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
@@ -127,13 +129,91 @@ def requerimiento_rechazar(req_id):
     if r.estado != 'SOLICITADO':
         flash('El requerimiento no está en estado SOLICITADO.', 'warning')
         return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
+    observaciones = (request.form.get('observaciones') or '').strip()
+    if not observaciones:
+        flash('Debe indicar el motivo del rechazo en las observaciones.', 'danger')
+        return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
     r.estado = 'RECHAZADO'
     r.autorizado_por = get_current_user().id if get_current_user() else None
     r.fecha_autorizacion = datetime.utcnow()
+    r.observaciones = observaciones
     db.session.commit()
-    log_action('REQUERIMIENTO_RECHAZADO', 'requerimiento', r.id, {})
+    log_action('REQUERIMIENTO_RECHAZADO', 'requerimiento', r.id, {'motivo': observaciones})
     flash('Requerimiento rechazado.', 'danger')
     return redirect(url_for('expediente.requerimiento_detail', req_id=req_id))
+
+
+# =============================================================================
+# BOLSA PRESUPUESTARIA (DAF define el monto anual)
+# =============================================================================
+@expediente_bp.route('/presupuesto', methods=['GET', 'POST'])
+@login_required
+@role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN')
+def presupuesto():
+    current_user = get_current_user()
+    can_manage = bool(current_user and current_user.role in ('FINANZAS_CONTROL', 'SUPERADMIN'))
+    form_data = {}
+
+    if request.method == 'POST':
+        form_data = request.form.to_dict()
+        if not can_manage:
+            flash('Solo Finanzas (DAF) puede definir la bolsa presupuestaria.', 'danger')
+            return redirect(url_for('expediente.presupuesto'))
+        try:
+            anio = int(request.form.get('anio') or current_year())
+            monto_raw = (request.form.get('monto_total') or '').strip()
+            gasto_raw = (request.form.get('gasto_remuneraciones_planta') or '').strip()
+            notas = (request.form.get('notas') or '').strip() or None
+
+            if not monto_raw:
+                raise ValueError('El monto total de honorarios es obligatorio.')
+            if not gasto_raw:
+                raise ValueError('El gasto anual en remuneraciones del personal de planta es obligatorio.')
+            monto_total = float(monto_raw)
+            gasto = float(gasto_raw)
+            if monto_total <= 0:
+                raise ValueError('El monto total de honorarios debe ser mayor a 0.')
+            if gasto <= 0:
+                raise ValueError('El gasto en remuneraciones de planta debe ser mayor a 0.')
+
+            bolsa = BolsaPresupuestaria.query.filter_by(anio=anio).first()
+            creada = bolsa is None
+            if creada:
+                bolsa = BolsaPresupuestaria(anio=anio)
+                db.session.add(bolsa)
+            bolsa.monto_total = monto_total
+            bolsa.gasto_remuneraciones_planta = gasto
+            bolsa.notas = notas
+            bolsa.definido_por_user_id = current_user.id if current_user else None
+            db.session.commit()
+
+            log_action('BOLSA_PRESUPUESTARIA_UPDATE', 'bolsa_presupuestaria', bolsa.id, {
+                'anio': anio,
+                'monto_total': monto_total,
+                'gasto_remuneraciones_planta': gasto,
+                'creada': creada,
+            })
+            flash('Bolsa presupuestaria {} guardada correctamente.'.format(anio), 'success')
+            return redirect(url_for('expediente.presupuesto', anio=anio))
+        except (ValueError, TypeError) as e:
+            db.session.rollback()
+            flash('Error al guardar la bolsa: {}'.format(e), 'danger')
+            # Se conservan los datos ingresados para corregir el formulario.
+
+    anio = request.args.get('anio', type=int)
+    if not anio and form_data.get('anio'):
+        try:
+            anio = int(form_data['anio'])
+        except (TypeError, ValueError):
+            anio = None
+    anio = anio or current_year()
+    estado = estado_bolsa(anio)
+    bolsas = BolsaPresupuestaria.query.order_by(BolsaPresupuestaria.anio.desc()).all()
+    years = sorted({current_year() + i for i in range(-3, 3)} | {b.anio for b in bolsas} | {anio})
+    return render_template('expediente/presupuesto.html',
+                           estado=estado, bolsa=estado['bolsa'], anio=anio,
+                           bolsas=bolsas, can_manage=can_manage, years=years,
+                           form_data=form_data)
 
 
 # =============================================================================

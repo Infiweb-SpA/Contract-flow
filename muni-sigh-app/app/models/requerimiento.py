@@ -19,6 +19,7 @@ class Requerimiento(db.Model):
     autorizado_por = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     fecha_autorizacion = db.Column(db.DateTime, nullable=True)
     decreto_delegacion = db.Column(db.String(100), nullable=True)
+    observaciones = db.Column(db.Text, nullable=True)  # observaciones de autorización / motivo de rechazo
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     department = db.relationship('Department', foreign_keys=[department_id])
