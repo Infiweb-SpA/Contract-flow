@@ -263,7 +263,7 @@ Flujo de 6 etapas · base legal (§1.1) · obligación SIAPER (15 días hábiles
 #### 4.2 CDP pasivo
 - [x] Modelo `BudgetCertificate`: `folio`, `emitido_por_unidad`, `fecha`, `monto`, `budget_account`/`subtitulo`/`item`, `programa`, `pdf_path`, `atestacion_10pct`, `estado`, vínculo a requerimiento/contrato.
 - [x] UI: FINANZAS_CONTROL registra el CDP + adjunta PDF emitido por DAF/SECPLA; atestación manual del tope 10%.
-- [ ] Gate: sin CDP no se avanza a visaciones/emisión (configurable). `BUDGET_MODULE_INTEGRATION=False` se mantiene (módulo pasivo, sin transacciones contables).
+- [x] Gate: sin CDP no se avanza a visaciones/emisión (configurable). `BUDGET_MODULE_INTEGRATION=False` se mantiene (módulo pasivo, sin transacciones contables).
 
 #### 4.3 Máquina de estados completa + expediente
 - [ ] Estados: `REQUERIMIENTO → AUTORIZADO → CDP_EMITIDO → ANTECEDENTES_OK → BORRADOR → EN_VISACION → VISADO → EN_FIRMA → FIRMADO → EMITIDO → SIAPER_PENDIENTE → REGISTRADO → EN_EJECUCION → FINALIZADO`; ramas `OBSERVADO`, `REPARADO`, `TERMINADO_ANTICIPADO`.

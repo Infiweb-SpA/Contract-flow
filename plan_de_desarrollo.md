@@ -230,7 +230,7 @@
 #### 4.2 CDP pasivo *(reubica ex FASE 5.4 — módulo presupuestario pasivo)*
 - [x] Modelo `BudgetCertificate`: `folio`, `emitido_por_unidad`, `fecha`, `monto`, `budget_account`/`subtitulo`/`item`, `programa`, `pdf_path`, `atestacion_10pct`, `estado`, vínculo a requerimiento/contrato.
 - [x] UI: FINANZAS_CONTROL registra el CDP + adjunta PDF emitido por DAF/SECPLA; atestación manual del tope 10%. (implementado en /expediente)
-- [ ] Gate: sin CDP no se avanza a visaciones/emisión (configurable).
+- [x] Gate: sin CDP no se avanza a visaciones/emisión (configurable).
 - [x] Variable `BUDGET_MODULE_INTEGRATION=False` en config; `budget_account`/`cost_center` como metadata legal sin transacciones contables activas.
 
 #### 4.3 Máquina de estados completa + expediente

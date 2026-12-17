@@ -83,5 +83,18 @@ class Config:
 
     # ── Módulo presupuestario pasivo (FASE 4.2) ──
     BUDGET_MODULE_INTEGRATION = False
+
+    # ── Gate CDP (FASE 4.2) ──
+    # Exige un CDP registrado para avanzar a visaciones/emisión. Configurable por
+    # entorno o por flag en app.config (cualquier clave que contenga "CDP").
+    def _env_bool(name, default=False):
+        raw = os.environ.get(name)
+        if raw is None:
+            return default
+        return str(raw).strip().lower() in ('1', 'true', 'yes', 'on', 'si', 'sí')
+
+    REQUIRE_CDP_FOR_VISACION = _env_bool('REQUIRE_CDP_FOR_VISACION', False)
+    REQUIRE_CDP_FOR_EMISSION = _env_bool('REQUIRE_CDP_FOR_EMISSION', False)
+    REQUIRE_CDP_FOR_ADVANCE = _env_bool('REQUIRE_CDP_FOR_ADVANCE', False)
     # Porcentaje del saldo disponible bajo el cual se muestra alerta (0 = desactivada).
     BUDGET_LOW_BALANCE_ALERT_PCT = float(os.environ.get('BUDGET_LOW_BALANCE_ALERT_PCT') or 20)

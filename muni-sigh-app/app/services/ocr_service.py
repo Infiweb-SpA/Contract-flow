@@ -21,7 +21,10 @@ import pdfplumber
 import fitz  # PyMuPDF
 from PIL import Image
 import numpy as np
-from paddleocr import PaddleOCR
+try:
+    from paddleocr import PaddleOCR
+except Exception:  # pragma: no cover - entorno sin PaddleOCR
+    PaddleOCR = None
 
 
 # =============================================================================
@@ -37,24 +40,27 @@ class OCRCancelledException(Exception):
 # En Railway esto evita el error:
 # ConvertPirAttribute2RuntimeAttribute not support
 # [pir::ArrayAttribute<pir::DoubleAttribute>]
-ocr_engine = PaddleOCR(
-    lang='es',
-    # Modelos mobile: mucho más apropiados para CPU/Railway
-    # que los modelos medium/server que estaban cargándose.
-    text_detection_model_name='PP-OCRv5_mobile_det',
-    text_recognition_model_name='PP-OCRv5_mobile_rec',
+if PaddleOCR is not None:
+    ocr_engine = PaddleOCR(
+        lang='es',
+        # Modelos mobile: mucho más apropiados para CPU/Railway
+        # que los modelos medium/server que estaban cargándose.
+        text_detection_model_name='PP-OCRv5_mobile_det',
+        text_recognition_model_name='PP-OCRv5_mobile_rec',
 
-    use_textline_orientation=False,
-    use_doc_orientation_classify=False,
-    use_doc_unwarping=False,
+        use_textline_orientation=False,
+        use_doc_orientation_classify=False,
+        use_doc_unwarping=False,
 
-    # Desactivado para evitar el error PIR/oneDNN observado en Railway.
-    enable_mkldnn=False,
+        # Desactivado para evitar el error PIR/oneDNN observado en Railway.
+        enable_mkldnn=False,
 
-    # Railway normalmente dispone de CPU limitada.
-    cpu_threads=2,
-    device='cpu',
-)
+        # Railway normalmente dispone de CPU limitada.
+        cpu_threads=2,
+        device='cpu',
+    )
+else:
+    ocr_engine = None
 
 
 def extract_text_from_pdf(file_path: str, is_cancelled=None, on_progress=None) -> str:

@@ -12,7 +12,7 @@ from app.services.audit_service import log_action, get_contract_audit_trail
 from app.services.pdf_generator import generate_contract_html, make_pdf_response, generate_contract_preview
 from app.services.ocr_service import extract_text_from_pdf, parse_contract_data, format_date_es, OCRCancelledException
 from app.services.otp_service import request_otp, verify_otp
-from app.services.budget_service import gate_saldo
+from app.services.budget_service import gate_saldo, cdp_gate_enabled, contract_has_cdp
 from sqlalchemy.exc import IntegrityError
 import os
 import hashlib
@@ -1201,6 +1201,11 @@ def sign_secretary(contract_id):
         if not ok:
             return jsonify({'success': False, 'message': 'No se puede emitir el decreto: falta verificar el kit mínimo de antecedentes (' + ', '.join(missing) + ').'}), 400
 
+    # Gate CDP (configurable): sin CDP no se emite el decreto.
+    if cdp_gate_enabled():
+        if not contract_has_cdp(contract):
+            return jsonify({'success': False, 'message': 'Se requiere un CDP registrado para emitir el decreto.'}), 400
+
     if not signature:
         return jsonify({'success': False, 'message': 'Por favor ingresar firma.'}), 400
     if not request_uuid or not otp_code:
@@ -1436,12 +1441,8 @@ def change_status(contract_id):
     allowed = valid_transitions.get(current, [])
 
     # Gate CDP (configurable) para estados que implican visación/emisión/ejecución.
-    if new_status in ('EN_VISACION', 'EMITIDO', 'REGISTRADO', 'EN_EJECUCION') and current_app.config.get('BUDGET_MODULE_INTEGRATION'):
-        from app.models.budget import BudgetCertificate
-        has_cdp = (BudgetCertificate.query.filter_by(contract_id=contract.id).first() is not None) or \
-                  (contract.requerimiento_id is not None and
-                   BudgetCertificate.query.filter_by(requerimiento_id=contract.requerimiento_id).first() is not None)
-        if not has_cdp:
+    if new_status in ('EN_VISACION', 'EMITIDO', 'REGISTRADO', 'EN_EJECUCION') and cdp_gate_enabled():
+        if not contract_has_cdp(contract):
             flash('Se requiere un CDP registrado para avanzar a este estado.', 'danger')
             return redirect(url_for('contract_builder.detail', contract_id=contract.id))
 

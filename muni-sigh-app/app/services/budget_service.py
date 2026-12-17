@@ -195,3 +195,40 @@ def gate_saldo(anio, monto, exclude_contract_id=None):
         'Requiere ajuste o suplemento presupuestario.'
     ).format(anio=anio, monto=monto, disponible=disponible)
     return False, disponible, mensaje
+
+
+def contract_has_cdp(contract):
+    """Indica si el contrato (o su requerimiento) tiene un CDP registrado."""
+    if contract is None:
+        return False
+    try:
+        from app.models.budget import BudgetCertificate
+    except Exception:
+        return False
+    try:
+        if BudgetCertificate.query.filter_by(contract_id=contract.id).first() is not None:
+            return True
+    except Exception:
+        pass
+    req_id = getattr(contract, 'requerimiento_id', None)
+    if req_id is not None:
+        try:
+            if BudgetCertificate.query.filter_by(requerimiento_id=req_id).first() is not None:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def cdp_gate_enabled():
+    """Devuelve True si el gate de CDP está activo (configurable)."""
+    try:
+        cfg = current_app.config
+    except RuntimeError:
+        return False
+    if cfg.get('BUDGET_MODULE_INTEGRATION'):
+        return True
+    for key, value in list(cfg.items()):
+        if 'CDP' in str(key).upper() and value:
+            return True
+    return False

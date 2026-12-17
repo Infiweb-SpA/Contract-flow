@@ -15,7 +15,7 @@ from app.models.visacion import Visacion, VisacionStage
 from app.models.provider import ProviderDocument
 from app.models.siaper import SiaperRegistration
 from app.services.audit_service import log_action
-from app.services.budget_service import estado_bolsa, current_year
+from app.services.budget_service import estado_bolsa, current_year, cdp_gate_enabled, contract_has_cdp
 
 expediente_bp = Blueprint('expediente', __name__, url_prefix='/expediente')
 
@@ -338,12 +338,8 @@ def visacion_iniciar(contract_id):
         flash('No se puede iniciar visación en el estado actual.', 'warning')
         return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
     # Gate CDP (configurable): sin CDP no se avanza a visaciones/emisión.
-    if current_app.config.get('BUDGET_MODULE_INTEGRATION'):
-        from app.models.budget import BudgetCertificate
-        has_cdp = (BudgetCertificate.query.filter_by(contract_id=contract.id).first() is not None) or \
-                  (contract.requerimiento_id is not None and
-                   BudgetCertificate.query.filter_by(requerimiento_id=contract.requerimiento_id).first() is not None)
-        if not has_cdp:
+    if cdp_gate_enabled():
+        if not contract_has_cdp(contract):
             flash('Se requiere un CDP registrado para iniciar la visación.', 'danger')
             return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
     contract.status = 'EN_VISACION'
