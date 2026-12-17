@@ -7,9 +7,9 @@ FIJAS y NO deben modificarse por integrantes, agentes o migraciones, de modo
 que todos los colaboradores usen las mismas cuentas al programar y probar.
 
 Uso:
-    - seed_test_users.py  (recrea todos los usuarios de prueba)
-    - seed.py             (siembra datos demo, reutiliza estas cuentas)
-    - scripts de humo     (smoke_roles.py, debug_login.py, test_one.py)
+    - scripts/seed_test_users.py  (recrea todos los usuarios de prueba)
+    - scripts/seed.py             (siembra datos demo, reutiliza estas cuentas)
+    - scripts/dev/                (smoke_roles.py, debug_login.py, test_one.py)
 
 NO usar en produccion.
 """

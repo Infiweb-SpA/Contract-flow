@@ -1309,12 +1309,17 @@ def upload_fea(contract_id):
         flash('Debe adjuntar el PDF firmado.', 'danger')
         return redirect(url_for('contract_builder.detail', contract_id=contract_id))
     file = request.files['file']
-    if not (file.filename.rsplit('.', 1)[-1].lower() == 'pdf'):
-        flash('Solo se aceptan archivos PDF.', 'danger')
+    from app.services.file_storage import save_upload, validate_upload
+    ok, msg, _ = validate_upload(file)
+    if not ok:
+        flash(msg or 'Solo se aceptan archivos PDF.', 'danger')
         return redirect(url_for('contract_builder.detail', contract_id=contract_id))
-    filename = secure_filename(f"fea_{contract_id}_{file.filename}")
-    filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-    file.save(filepath)
+    try:
+        relpath = save_upload(file, 'fea', prefix='fea_{}'.format(contract_id))
+    except ValueError as e:
+        flash(str(e), 'danger')
+        return redirect(url_for('contract_builder.detail', contract_id=contract_id))
+    filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], relpath)
     # Hash del PDF externo
     try:
         with open(filepath, 'rb') as f:
@@ -1325,7 +1330,7 @@ def upload_fea(contract_id):
     contract.last_modified_by_user_id = get_current_user().id if get_current_user() else None
     db.session.commit()
     log_action('FEA_UPLOADED', 'contract', contract.id, {
-        'file': filename,
+        'file': relpath,
         'document_hash': doc_hash,
     })
     flash('Documento firmado externamente (FEA) registrado.', 'success')
@@ -1514,9 +1519,17 @@ def upload_external():
                 return redirect(request.url)
 
             if file and '.' in file.filename and file.filename.rsplit('.', 1)[1].lower() == 'pdf':
-                filename = secure_filename(f"ext_{contract_number}_{file.filename}")
-                filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-                file.save(filepath)
+                from app.services.file_storage import save_upload, validate_upload
+                ok, msg, _ = validate_upload(file)
+                if not ok:
+                    flash(msg or 'Solo se aceptan archivos PDF.', 'danger')
+                    return redirect(request.url)
+                try:
+                    relpath = save_upload(file, 'ext', prefix='ext_{}'.format(contract_number))
+                except ValueError as e:
+                    flash(str(e), 'danger')
+                    return redirect(request.url)
+                filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], relpath)
 
                 extracted_text = ""
                 try:
@@ -1536,7 +1549,7 @@ def upload_external():
                     total_contract_amount=total_contract_amount,
                     start_date=start_date,
                     end_date=end_date,
-                    pdf_file_path=filepath,
+                    pdf_file_path=relpath,
                     ocr_processed=1 if extracted_text else 0,
                     status='INGRESADO',
                     created_by_user_id=current_user.id if current_user else None,

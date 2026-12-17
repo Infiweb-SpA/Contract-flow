@@ -32,12 +32,19 @@ Diseñado con un enfoque estricto en la probidad y la trazabilidad requerida por
   - Dirección IP de la estación de trabajo y agente del dispositivo.
   - Sello criptográfico / Hash SHA-256 del documento al momento del timbrado.
 
-### 4. **Flujo de Aprobación de Pagos y Control Jerárquico**
-- **Nivel 1 — Recepción e Ingesta Documental**: Carga del informe mensual de actividades.
-- **Nivel 2 — Evaluación de Cumplimiento de Funciones**: Checklist función por función (`Cumplido`, `Parcial`, `No Cumplido`).
-- **Nivel 3 — Visado Administrativo RRHH**: Auditoría de desgloses líquidos/brutos e impositivos.
-- **Nivel 4 — Aprobación y Liberación de Pago**: Visto bueno final y pase a Tesorería.
-- **Carril de Representación de Control**: Estado especial **`REPRESENTADO_POR_CONTROL`** para pausar legalmente expedientes observados por la Dirección de Control Interno hasta la emisión del decreto subsanatorio.
+### 4. **Firma y suscripción (OTP unificado)**
+- Toda firma (Alcalde, Secretario, prestador) vía `ContractSignature` + OTP (Resend) + hash SHA-256 + metadatos (RUT, timestamp, IP, dispositivo).
+- Orden forzado: prestador → Alcalde → Secretario (el Secretario numera y fecha el decreto → estado `EMITIDO`).
+- FEA externa ingerida como complemento (PDF firmado externamente + hash), estado `FIRMADO_EXTERNO`.
+- Validación pública por código/QR sin login: `/validar/<codigo>`.
+- Política por municipalidad configurable: `AGIL_INTERNA` / `FEA_EXTERNA` / `HIBRIDA`.
+
+### 5. **SIAPER y distribución (FASE 8, en curso)**
+- Tracking del registro electrónico en SIAPER con plazo de 15 días hábiles (desde `EMITIDO`).
+- Paquete de exportación (decreto + contrato firmados) para subida manual (sin API pública de CGR).
+- Distribución configurable por tenant con registro de entrega/recepción.
+
+> Nota: el módulo de pagos mensuales fue eliminado (decisión 2026-11-09); los pagos se gestionan vía SMC externo.
 
 ---
 
@@ -65,7 +72,7 @@ Diseñado con un enfoque estricto en la probidad y la trazabilidad requerida por
 | `sub_program` | String | Subprograma municipal | No |
 | `cost_center` | String | Centro de costo | No |
 | `pdf_file_path` | String | Ruta del PDF almacenado | No |
-| `status` | String | Estado (`BORRADOR`, `EN_REVISION`, `FIRMADO`, `REPRESENTADO_POR_CONTROL`, `EN_EJECUCION`, `FINALIZADO`) | Sí |
+| `status` | String | Estado (`BORRADOR`, `CREADO_PARA_FIRMA`, `EMITIDO`, `INGRESADO`, `EN_EJECUCION`, `FINALIZADO`) — máquina completa en FASE 4 | Sí |
 | `created_at` | DateTime | Timestamp de creación | Sí |
 
 #### Decretos Previos y Vistos (`ContractDecree`)
@@ -154,4 +161,8 @@ Diseñado con un enfoque estricto en la probidad y la trazabilidad requerida por
 - `POST /contracts/<id>/sign` — Registro de rúbrica con estampa de metadatos (RUT, IP, Hash).
 - `GET /contracts/<id>/download-pdf` — Descarga del PDF con registro automático en `AuditLog`.
 - `POST /api/audit/print-event` — API para recepción de eventos de impresión física desde el cliente.
-- `GET /api/search-global` — Buscador global omnipresente (`Ctrl + K`).
+- `GET /api/search-provider-contract` — Buscador global omnipresente (`Ctrl + K`).
+- `POST /contracts/<id>/otp/request` — Solicitud de OTP por tipo de firmante.
+- `POST /contracts/<id>/sign` — Firma con OTP + metadatos.
+- `GET /validar/<codigo>` — Validación pública de firma.
+- `POST /contracts/<id>/sign-secretary` — Firma y numeración del decreto por el Secretario.

@@ -133,18 +133,22 @@ def antecedentes_upload(provider_id):
         return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
 
     file = request.files['file']
-    if not (file.filename.rsplit('.', 1)[-1].lower() in ('pdf', 'jpg', 'jpeg', 'png')):
-        flash('Formato no permitido (PDF/JPG/PNG).', 'danger')
+    from app.services.file_storage import save_upload, validate_upload
+    ok, msg, _ = validate_upload(file)
+    if not ok:
+        flash(msg or 'Formato no permitido (PDF/JPG/PNG).', 'danger')
         return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
 
-    filename = secure_filename(f"prov{provider_id}_{doc_type}_{file.filename}")
-    filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-    file.save(filepath)
+    try:
+        relpath = save_upload(file, 'provider_docs', prefix='prov{}_{}'.format(provider_id, doc_type))
+    except ValueError as e:
+        flash(str(e), 'danger')
+        return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
 
     doc = ProviderDocument(
         provider_id=provider.id,
         doc_type=doc_type,
-        file_path='uploads/' + filename,
+        file_path=relpath,
         original_filename=file.filename,
         issue_date=datetime.strptime(issue_date_str, '%Y-%m-%d').date() if issue_date_str else None,
         expiry_date=datetime.strptime(expiry_date_str, '%Y-%m-%d').date() if expiry_date_str else None,
@@ -199,8 +203,10 @@ def antecedentes_delete(doc_id):
     doc = ProviderDocument.query.get_or_404(doc_id)
     pid = doc.provider_id
     try:
-        if doc.file_path and os.path.exists(doc.file_path):
-            os.remove(doc.file_path)
+        from app.services.file_storage import resolve_path
+        full = resolve_path(doc.file_path)
+        if full and os.path.exists(full):
+            os.remove(full)
     except Exception:
         pass
     db.session.delete(doc)

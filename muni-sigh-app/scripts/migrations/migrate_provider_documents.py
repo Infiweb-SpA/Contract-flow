@@ -6,7 +6,7 @@ import sqlite3
 import os
 from app.models.provider import PROVIDER_DOC_TYPES, EXPRESS_KIT
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'contract_flow.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'contract_flow.db')
 
 def migrate():
     conn = sqlite3.connect(DB_PATH)

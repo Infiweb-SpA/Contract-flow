@@ -6,7 +6,7 @@ Agrega columnas a contract_signatures y crea verification_codes si no existen.
 import sqlite3
 import os
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'contract_flow.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'contract_flow.db')
 
 
 def _columns(cur, table):

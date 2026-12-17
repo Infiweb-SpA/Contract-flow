@@ -6,7 +6,7 @@ de la estructura Cunco si no existen. Idempotente; puede ejecutarse varias veces
 import sqlite3
 import os
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'contract_flow.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'contract_flow.db')
 
 COLUMNS = [
     ('provider_address',  'VARCHAR(255)'),

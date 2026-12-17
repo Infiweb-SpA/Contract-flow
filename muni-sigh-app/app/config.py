@@ -32,8 +32,10 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ── Paths ──
-    UPLOAD_FOLDER = os.path.join(basedir, 'static', 'uploads')
-    ALLOWED_EXTENSIONS = {'pdf'}
+    # Los uploads sensibles se guardan FUERA de static/ y se sirven por una
+    # ruta autenticada (ver app/routes/files.py). Ver PLAN_P0_SEGURIDAD.md §1.
+    UPLOAD_FOLDER = os.path.join(basedir, '..', 'data', 'uploads')
+    ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png'}
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max
 
     # ── Datos Institucionales (Municipalidad) ──

@@ -203,6 +203,15 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Contract-flow (muni-sigh-app) — datos locales y artefactos
+muni-sigh-app/data/*.db
+muni-sigh-app/data/*.db-*
+muni-sigh-app/data/uploads/
+muni-sigh-app/app/static/uploads/
+muni-sigh-app/out.txt
+muni-sigh-app/.pytest_cache/
+muni-sigh-app/**/__pycache__/
+
 # Ruff stuff:
 .ruff_cache/
 

@@ -15,7 +15,7 @@
     <div><dt class="font-medium text-gray-600">Atestación 10%</dt><dd>{{ 'Sí' if cdp.atestacion_10pct else 'No' }}</dd></div>
     <div><dt class="font-medium text-gray-600">Requerimiento</dt><dd>{% if cdp.requerimiento %}<a href="{{ url_for('expediente.requerimiento_detail', req_id=cdp.requerimiento_id) }}" class="text-blue-600 hover:underline">#{{ cdp.requerimiento_id }}</a>{% else %}—{% endif %}</dd></div>
     <div><dt class="font-medium text-gray-600">Contrato</dt><dd>{% if cdp.contract %}<a href="{{ url_for('contract_builder.detail', contract_id=cdp.contract_id) }}" class="text-blue-600 hover:underline">{{ cdp.contract.contract_number }}</a>{% else %}—{% endif %}</dd></div>
-    <div><dt class="font-medium text-gray-600">PDF</dt><dd>{% if cdp.pdf_path %}<a href="/{{ cdp.pdf_path }}" target="_blank" class="text-blue-600 hover:underline">Ver PDF</a>{% else %}—{% endif %}</dd></div>
+    <div><dt class="font-medium text-gray-600">PDF</dt><dd>{% if cdp.pdf_path %}<a href="{{ url_for('files.serve', path=cdp.pdf_path) }}" target="_blank" class="text-blue-600 hover:underline">Ver PDF</a>{% else %}—{% endif %}</dd></div>
   </dl>
   <div class="mt-6">
     <a href="{{ url_for('expediente.cdp_list') }}" class="text-sm text-gray-600 hover:underline">← Volver al listado</a>

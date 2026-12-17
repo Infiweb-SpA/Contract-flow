@@ -8,7 +8,7 @@ inserta los permisos predeterminados y los asigna a los roles base.
 import sqlite3
 import os
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'contract_flow.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'contract_flow.db')
 
 # Permisos predeterminados: (name, description, module)
 DEFAULT_PERMISSIONS = [

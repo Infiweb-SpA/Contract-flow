@@ -91,6 +91,9 @@ def create_app(config_class=Config):
     from app.auth.routes import auth_bp
     app.register_blueprint(auth_bp, url_prefix='/auth')
 
+    from app.routes.files import files_bp
+    app.register_blueprint(files_bp)
+
     from app.routes import register_routes
     register_routes(app)
 

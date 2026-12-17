@@ -14,5 +14,7 @@ Estas credenciales son **fijas** y no deben modificarse. Fuente unica: `credenti
 | JEFE_DIDECO | jefe_dideco@muni.cl | jefe_dideco@123 |
 | SECRETARIO_MUNICIPAL | secretario@muni.cl | secretario@123 |
 
-Para recrear los usuarios de prueba: `python seed_test_users.py`
-Para datos demo (contratos): `python seed.py`
+Para recrear los usuarios de prueba: `python scripts/seed_test_users.py`
+Para datos demo (contratos): `python scripts/seed.py`
+Para migraciones de BD: `python scripts/migrations/<nombre>.py`
+Scripts de humo/dev: `scripts/dev/`

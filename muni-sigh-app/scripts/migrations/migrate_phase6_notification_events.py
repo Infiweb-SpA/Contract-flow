@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Migración idempotente Fase 5: notificaciones por correo.
-Agrega columna receive_email_notifications a users.
+Migración idempotente Fase 6: suscripción granular a eventos de notificación.
+Agrega columna disabled_notifications (JSON) a users.
 """
 import sqlite3
 import os
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'contract_flow.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'contract_flow.db')
 
 
 def migrate():
@@ -21,14 +21,14 @@ def migrate():
         conn.close()
         return
     cols = {row[1] for row in cur.execute("PRAGMA table_info(users)")}
-    if 'receive_email_notifications' not in cols:
-        cur.execute('ALTER TABLE users ADD COLUMN receive_email_notifications INTEGER NOT NULL DEFAULT 0')
-        print('  + Columna users.receive_email_notifications agregada')
+    if 'disabled_notifications' not in cols:
+        cur.execute('ALTER TABLE users ADD COLUMN disabled_notifications TEXT')
+        print('  + Columna users.disabled_notifications agregada')
     else:
-        print('  = Columna users.receive_email_notifications ya existe')
+        print('  = Columna users.disabled_notifications ya existe')
     conn.commit()
     conn.close()
-    print('Migración Fase 5 (notificaciones) completada.')
+    print('Migración Fase 6 (eventos de notificación) completada.')
 
 
 if __name__ == '__main__':

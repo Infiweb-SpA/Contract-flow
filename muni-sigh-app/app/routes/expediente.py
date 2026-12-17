@@ -254,13 +254,16 @@ def cdp_create():
             pdf_path = None
             if 'file' in request.files and request.files['file'].filename:
                 file = request.files['file']
-                if file.filename.rsplit('.', 1)[-1].lower() != 'pdf':
-                    flash('Solo se aceptan archivos PDF.', 'danger')
+                from app.services.file_storage import save_upload, validate_upload
+                ok, msg, _ = validate_upload(file)
+                if not ok:
+                    flash(msg or 'Solo se aceptan archivos PDF.', 'danger')
                     raise ValueError('pdf')
-                filename = secure_filename(f"cdp_{folio}_{file.filename}")
-                filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-                file.save(filepath)
-                pdf_path = 'uploads/' + filename
+                try:
+                    pdf_path = save_upload(file, 'cdp', prefix='cdp_{}'.format(folio))
+                except ValueError as e:
+                    flash(str(e), 'danger')
+                    raise ValueError('pdf')
 
             cdp = BudgetCertificate(
                 folio=folio,
