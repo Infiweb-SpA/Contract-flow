@@ -290,13 +290,12 @@
                                 <div class="max-w-xs">
                                     <select name="status" id="status"
                                         class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-white input-institucional cursor-pointer">
-                                        <option value="BORRADOR" {% if contract.status == 'BORRADOR' %}selected{% endif %}>Borrador</option>
-                                        <option value="CREADO_PARA_FIRMA" {% if contract.status == 'CREADO_PARA_FIRMA' %}selected{% endif %}>Creado para Firma</option>
-                                        <option value="INGRESADO" {% if contract.status == 'INGRESADO' %}selected{% endif %}>Ingresado</option>
-                                        <option value="EN_EJECUCION" {% if contract.status == 'EN_EJECUCION' %}selected{% endif %}>En Ejecución</option>
-                                        <option value="FINALIZADO" {% if contract.status == 'FINALIZADO' %}selected{% endif %}>Finalizado</option>
+                                        <option value="{{ contract.status }}" selected>{{ contract.status_label }} (actual)</option>
+                                        {% for code, label in contract.next_status_options %}
+                                        <option value="{{ code }}">→ {{ label }}</option>
+                                        {% endfor %}
                                     </select>
-                                    <p class="microcopy mt-1.5">Estado administrativo actual del contrato</p>
+                                    <p class="microcopy mt-1.5">Estado administrativo actual del contrato; solo se ofrecen transiciones válidas.</p>
                                 </div>
                             </div>
                             {% if not g.can_write('change_status') %}</fieldset>{% endif %}

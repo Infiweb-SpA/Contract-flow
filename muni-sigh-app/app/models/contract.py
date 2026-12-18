@@ -29,6 +29,32 @@ STATUS_LABELS = {
 }
 
 
+# ── Máquina de estados: transiciones permitidas (fuente única) ──
+VALID_TRANSITIONS = {
+    'REQUERIMIENTO': ['AUTORIZADO', 'OBSERVADO', 'RECHAZADO'],
+    'AUTORIZADO': ['CDP_EMITIDO', 'OBSERVADO', 'RECHAZADO'],
+    'CDP_EMITIDO': ['ANTECEDENTES_OK', 'OBSERVADO', 'RECHAZADO'],
+    'ANTECEDENTES_OK': ['BORRADOR', 'OBSERVADO', 'RECHAZADO'],
+    'BORRADOR': ['CREADO_PARA_FIRMA', 'OBSERVADO', 'RECHAZADO'],
+    'CREADO_PARA_FIRMA': ['INGRESADO', 'EN_VISACION', 'OBSERVADO', 'RECHAZADO'],
+    'INGRESADO': ['EN_EJECUCION', 'OBSERVADO', 'RECHAZADO'],
+    'EN_VISACION': ['VISADO', 'OBSERVADO', 'RECHAZADO'],
+    'VISADO': ['EN_FIRMA', 'OBSERVADO', 'RECHAZADO'],
+    'EN_FIRMA': ['FIRMADO', 'OBSERVADO', 'RECHAZADO'],
+    'FIRMADO': ['EMITIDO', 'OBSERVADO', 'RECHAZADO'],
+    'EMITIDO': ['SIAPER_PENDIENTE', 'REGISTRADO', 'OBSERVADO'],
+    'SIAPER_PENDIENTE': ['REGISTRADO', 'OBSERVADO'],
+    'REGISTRADO': ['EN_EJECUCION', 'OBSERVADO'],
+    'EN_EJECUCION': ['FINALIZADO', 'TERMINADO_ANTICIPADO', 'OBSERVADO'],
+    'OBSERVADO': ['BORRADOR', 'REPARADO', 'RECHAZADO'],
+    'REPARADO': ['EN_VISACION', 'OBSERVADO'],
+    'RECHAZADO': [],
+    'FINALIZADO': [],
+    'TERMINADO_ANTICIPADO': [],
+    'FIRMADO_EXTERNO': ['EMITIDO', 'REGISTRADO', 'EN_EJECUCION', 'OBSERVADO'],
+}
+
+
 class Contract(db.Model):
     __tablename__ = 'contracts'
 
@@ -99,6 +125,12 @@ class Contract(db.Model):
     @property
     def status_label(self):
         return STATUS_LABELS.get(self.status, self.status)
+
+    @property
+    def next_status_options(self):
+        """Transiciones permitidas desde el estado actual: [(código, etiqueta)]."""
+        return [(s, STATUS_LABELS.get(s, s))
+                for s in VALID_TRANSITIONS.get(self.status or '', [])]
 
     @property
     def creation_type_label(self):
