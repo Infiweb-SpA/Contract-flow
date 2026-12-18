@@ -93,6 +93,7 @@
 | 7 | Motor de plantillas (ESTANDAR_CGR + CUNCO) + CONSIDERANDOS | 6 |
 | 8 | SIAPER + distribución (opción SIAPER-lite tras 3) | 1, 6 |
 | 9 | Endurecimiento comercial + validación jurídica + docs | todas |
+| 10 | Menú de accesibilidad (widget flotante + preferencias) | — |
 
 ---
 
@@ -338,6 +339,35 @@
 - [ ] **Validación jurídica** del perfil ESTANDAR_CGR y de la política de firma OTP/FEA con la Dirección Jurídica/Control de Cunco **antes de ofrecerlo a otras munis**.
 
 **Criterios de aceptación:** tests verdes; docs coherentes; perfil estándar y política de firma validados por el Control del piloto; nueva muni onboarded con kit.
+
+---
+
+### FASE 10 — Menú de accesibilidad (widget flotante + preferencias)
+
+*(Referencia visual: `muni-sigh-app/docs/menu accesibilidad.png`.)*
+
+- [ ] Widget flotante de accesibilidad en todas las vistas (`base.html`), con panel modal **“Menú de Accesibilidad”** abrible con el botón flotante y el atajo **CTRL+U**; cierre con botón ✕ y tecla ESC.
+- [ ] Opciones del panel (cada una aplica una clase/atributo global sobre `<html>`/`<body>`, sin tocar datos ni lógica de negocio):
+  - [ ] **Widget de gran tamaño** (switch): agranda el propio panel.
+  - [ ] **Contraste +**: refuerza el contraste de textos y bordes.
+  - [ ] **Resaltar enlaces**: subrayado y color distintivo en todos los enlaces.
+  - [ ] **Agrandar texto** (5 niveles): escala tipográfica progresiva.
+  - [ ] **Espaciado de texto**: aumenta `letter-spacing` y `word-spacing`.
+  - [ ] **Detener animaciones**: desactiva transiciones/animaciones.
+  - [ ] **Ocultar imágenes**: oculta imágenes decorativas (sin afectar documentos impresos).
+  - [ ] **Apto para dislexia**: fuente amigable para dislexia.
+  - [ ] **Cursor grande**: agranda el puntero.
+  - [ ] **Información**: declaración de accesibilidad y alcance del menú.
+  - [ ] **Altura de la línea**: aumenta `line-height`.
+  - [ ] **Texto alineado**: fuerza alineación legible.
+  - [ ] **Saturación**: ajusta la saturación del sitio.
+  - [ ] **Restablecer todas las configuraciones**: revierte todo a los valores por defecto.
+- [ ] Persistencia de preferencias: `localStorage` para visitantes y, opcionalmente, por usuario autenticado; aplicarlas antes de pintar para evitar parpadeos.
+- [ ] Accesibilidad del propio menú: navegable por teclado, `aria-expanded`/`aria-modal`, foco atrapado en el modal, etiquetas accesibles y contraste AA (WCAG 2.1).
+- [ ] No afectar vistas de impresión/PDF (`make_pdf_response`) ni el contenido contractual.
+- [ ] Tests: persistencia de preferencias, reset, atajo CTRL+U, navegación por teclado y que no altere flujos existentes.
+
+**Criterios de aceptación:** el menú está disponible en todas las vistas autenticadas, las preferencias persisten y se restablecen, cumple navegación por teclado/ARIA y no modifica datos ni documentos generados.
 
 ---
 
