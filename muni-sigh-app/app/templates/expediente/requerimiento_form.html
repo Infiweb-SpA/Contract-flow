@@ -5,8 +5,8 @@
   <h1 class="text-2xl font-bold text-gray-800 mb-6">Nuevo requerimiento de contratación</h1>
   <form method="POST" class="space-y-4">
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Departamento</label>
-      <select name="department_id" class="w-full border border-gray-300 rounded-md px-3 py-2">
+      <label class="block text-sm font-medium text-gray-700 mb-1" title="Unidad organizacional que solicita el servicio.">Departamento</label>
+      <select name="department_id" title="Unidad organizacional que solicita el servicio." class="w-full border border-gray-300 rounded-md px-3 py-2">
         <option value="">— Seleccionar —</option>
         {% for d in departments %}
         <option value="{{ d.id }}">{{ d.code }} - {{ d.name }}</option>
@@ -14,17 +14,17 @@
       </select>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Cometido *</label>
-      <textarea name="cometido" rows="3" required class="w-full border border-gray-300 rounded-md px-3 py-2"></textarea>
+      <label class="block text-sm font-medium text-gray-700 mb-1" title="Descripción del servicio o trabajo a realizar.">Cometido *</label>
+      <textarea name="cometido" rows="3" required title="Descripción del servicio o trabajo a realizar." class="w-full border border-gray-300 rounded-md px-3 py-2"></textarea>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Perfil requerido</label>
-      <input type="text" name="perfil_requerido" class="w-full border border-gray-300 rounded-md px-3 py-2">
+      <label class="block text-sm font-medium text-gray-700 mb-1" title="Perfil profesional o cargo requerido para el servicio.">Perfil requerido</label>
+      <input type="text" name="perfil_requerido" title="Perfil profesional o cargo requerido para el servicio." class="w-full border border-gray-300 rounded-md px-3 py-2">
     </div>
     <div class="grid grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Plazo (meses)</label>
-        <select name="plazo" class="w-full border border-gray-300 rounded-md px-3 py-2">
+        <label class="block text-sm font-medium text-gray-700 mb-1" title="Duración estimada en meses del servicio.">Plazo (meses)</label>
+        <select name="plazo" title="Duración estimada en meses del servicio." class="w-full border border-gray-300 rounded-md px-3 py-2">
           <option value="">— Seleccionar —</option>
           {% for i in range(1, 13) %}
           <option value="{{ i }} {{ 'mes' if i == 1 else 'meses' }}">{{ i }} {{ 'mes' if i == 1 else 'meses' }}</option>
@@ -32,21 +32,21 @@
         </select>
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Monto estimado</label>
-        <input type="text" inputmode="numeric" name="monto_estimado" class="w-full border border-gray-300 rounded-md px-3 py-2" placeholder="0">
+        <label class="block text-sm font-medium text-gray-700 mb-1" title="Monto estimado del servicio, con puntos de miles.">Monto estimado</label>
+        <input type="text" inputmode="numeric" name="monto_estimado" title="Monto estimado del servicio, con puntos de miles." class="w-full border border-gray-300 rounded-md px-3 py-2" placeholder="0">
       </div>
     </div>
     <div class="grid grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de monto</label>
-        <select name="tipo_monto" class="w-full border border-gray-300 rounded-md px-3 py-2">
+        <label class="block text-sm font-medium text-gray-700 mb-1" title="Indica si el monto es sueldo bruto o líquido.">Tipo de monto</label>
+        <select name="tipo_monto" title="Indica si el monto es sueldo bruto o líquido." class="w-full border border-gray-300 rounded-md px-3 py-2">
           <option value="">— Seleccionar —</option>
           <option value="Sueldo bruto">Sueldo bruto</option>
           <option value="Sueldo liquido">Sueldo líquido</option>
         </select>
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Duración</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1" title="Duración del contrato o servicio.">Duración</label>
         <select name="duracion" class="w-full border border-gray-300 rounded-md px-3 py-2">
           <option value="">— Seleccionar —</option>
           <option value="Mensual">Mensual</option>
@@ -56,11 +56,11 @@
       </div>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Justificación</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1" title="Justificación de la necesidad del servicio.">Justificación</label>
       <textarea name="justificacion" rows="3" class="w-full border border-gray-300 rounded-md px-3 py-2"></textarea>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Decreto de delegación</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1" title="Decreto que delega la facultad de contratación.">Decreto de delegación</label>
       <input type="text" name="decreto_delegacion" class="w-full border border-gray-300 rounded-md px-3 py-2">
     </div>
     <div class="flex gap-3 pt-4">
