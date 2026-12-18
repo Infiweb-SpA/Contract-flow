@@ -290,12 +290,12 @@
                                 <div class="max-w-xs">
                                     <select name="status" id="status"
                                         class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-white input-institucional cursor-pointer">
-                                        <option value="{{ contract.status }}" selected>{{ contract.status_label }} (actual)</option>
+                                        <option value="{{ contract.status }}" selected data-desc="{{ contract.status_description(contract.status) }}">{{ contract.status_label }} (actual)</option>
                                         {% for code, label in contract.next_status_options %}
-                                        <option value="{{ code }}">→ {{ label }}</option>
+                                        <option value="{{ code }}" title="{{ contract.status_description(code) }}" data-desc="{{ contract.status_description(code) }}">→ {{ label }}</option>
                                         {% endfor %}
                                     </select>
-                                    <p class="microcopy mt-1.5">Estado administrativo actual del contrato; solo se ofrecen transiciones válidas.</p>
+                                    <p id="status-desc" class="microcopy mt-1.5">Estado administrativo actual del contrato; solo se ofrecen transiciones válidas.</p>
                                 </div>
                             </div>
                             {% if not g.can_write('change_status') %}</fieldset>{% endif %}
@@ -2312,6 +2312,16 @@ if (initialProviderId) {
     if (!CAN_WRITE.functions) { document.querySelectorAll('input[name="functions[]"]').forEach(function(e){ e.disabled=true; }); var b=document.getElementById('add_function_btn'); if(b) b.disabled=true; }
     if (!CAN_WRITE.vistos) { document.querySelectorAll('#decrees_container input, #decrees_container select, #decrees_container textarea, #decrees_container button').forEach(function(e){ e.disabled=true; }); }
     if (!CAN_WRITE.change_status) { var s=document.getElementById('status'); if(s) s.disabled=true; }
+    var statusSel = document.getElementById('status');
+    var statusDesc = document.getElementById('status-desc');
+    if (statusSel && statusDesc) {
+        var syncStatusDesc = function () {
+            var opt = statusSel.options[statusSel.selectedIndex];
+            if (opt && opt.getAttribute('data-desc')) statusDesc.textContent = opt.getAttribute('data-desc');
+        };
+        statusSel.addEventListener('change', syncStatusDesc);
+        syncStatusDesc();
+    }
 })();
 </script>
 

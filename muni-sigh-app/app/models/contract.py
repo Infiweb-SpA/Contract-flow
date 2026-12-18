@@ -29,6 +29,32 @@ STATUS_LABELS = {
 }
 
 
+# ── Descripción de cada estado (tooltips informativos) ──
+STATUS_DESCRIPTIONS = {
+    'REQUERIMIENTO': 'Expediente iniciado con el requerimiento de la unidad solicitante.',
+    'AUTORIZADO': 'El requerimiento fue autorizado por la autoridad competente.',
+    'CDP_EMITIDO': 'Se registró el Certificado de Disponibilidad Presupuestaria.',
+    'ANTECEDENTES_OK': 'La carpeta de antecedentes del prestador está completa y verificada.',
+    'BORRADOR': 'Contrato en redacción, aún sin enviar a firma.',
+    'CREADO_PARA_FIRMA': 'Contrato listo para iniciar el proceso de firma.',
+    'EN_VISACION': 'El contrato está en revisión por las etapas de visación.',
+    'VISADO': 'Todas las etapas de visación aprobaron el contrato.',
+    'EN_FIRMA': 'En proceso de firma por el Alcalde y el Secretario Municipal.',
+    'FIRMADO': 'Las firmas institucionales están completas.',
+    'EMITIDO': 'Decreto numerado y firmado; el contrato queda emitido formalmente.',
+    'SIAPER_PENDIENTE': 'Pendiente de registro en SIAPER.',
+    'REGISTRADO': 'Registrado en SIAPER.',
+    'EN_EJECUCION': 'Contrato vigente y en ejecución.',
+    'FINALIZADO': 'Contrato ejecutado y cerrado.',
+    'OBSERVADO': 'El contrato fue devuelto con observaciones y requiere correcciones.',
+    'REPARADO': 'Las observaciones fueron corregidas; listo para nueva visación.',
+    'RECHAZADO': 'El contrato fue rechazado y no continúa el proceso.',
+    'INGRESADO': 'Contrato ingresado al sistema (flujo clásico).',
+    'FIRMADO_EXTERNO': 'Documento firmado fuera del sistema (FEA) e ingresado.',
+    'TERMINADO_ANTICIPADO': 'El contrato termina antes de la fecha original.',
+}
+
+
 # ── Máquina de estados: transiciones permitidas (fuente única) ──
 VALID_TRANSITIONS = {
     'REQUERIMIENTO': ['AUTORIZADO', 'OBSERVADO', 'RECHAZADO'],
@@ -131,6 +157,10 @@ class Contract(db.Model):
         """Transiciones permitidas desde el estado actual: [(código, etiqueta)]."""
         return [(s, STATUS_LABELS.get(s, s))
                 for s in VALID_TRANSITIONS.get(self.status or '', [])]
+
+    def status_description(self, code):
+        """Descripción legible de un estado (para tooltips)."""
+        return STATUS_DESCRIPTIONS.get(code, '')
 
     @property
     def creation_type_label(self):
