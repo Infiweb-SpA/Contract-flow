@@ -267,8 +267,8 @@ Flujo de 6 etapas · base legal (§1.1) · obligación SIAPER (15 días hábiles
 
 #### 4.3 Máquina de estados completa + expediente
 - [x] Estados: `REQUERIMIENTO → AUTORIZADO → CDP_EMITIDO → ANTECEDENTES_OK → BORRADOR → EN_VISACION → VISADO → EN_FIRMA → FIRMADO → EMITIDO → SIAPER_PENDIENTE → REGISTRADO → EN_EJECUCION → FINALIZADO`; ramas `OBSERVADO`, `REPARADO`, `TERMINADO_ANTICIPADO`.
-- [ ] Transiciones validadas en servidor + auditoría; migración desde los estados actuales.
-- [ ] Vista de **expediente unificado**: contrato + requerimiento + CDP + carpeta + visaciones + firmas + SIAPER.
+- [x] Transiciones validadas en servidor + auditoría; migración desde los estados actuales.
+- [x] Vista de **expediente unificado**: contrato + requerimiento + CDP + carpeta + visaciones + firmas + SIAPER.
 
 #### 4.4 Renovación
 - [ ] La clonación existente revalida CDP vigente y vencimientos de antecedentes; nuevo correlativo.
