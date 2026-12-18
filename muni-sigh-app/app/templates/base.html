@@ -77,8 +77,8 @@
                     {% if 'view_contract' in g.user_perms %}
                     <a href="{{ url_for('expediente.requerimientos_list') }}"
                         class="flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white transition border border-white/20 bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-md"
-                        title="Expediente pre-contractual">
-                        Expediente
+                        title="Requerimientos">
+                        Requerimientos
                     </a>
                     {% endif %}
                     {% if session.get('user_role') in ['FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN'] %}
