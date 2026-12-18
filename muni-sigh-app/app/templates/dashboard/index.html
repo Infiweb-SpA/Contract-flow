@@ -15,7 +15,7 @@
     </div>
 
     <!-- Panel de Control: encabezado + bolsa presupuestaria -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="card-soft rounded-xl overflow-hidden">
         <!-- Encabezado -->
         <div class="px-6 py-5 flex flex-wrap justify-between items-center gap-4 border-b border-slate-100">
             <div class="flex items-center gap-3">
@@ -115,7 +115,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
         <!-- Tabla Últimos Contratos -->
-        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="lg:col-span-2 card-soft rounded-xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 font-bold text-gray-700 text-sm flex justify-between items-center">
                 <span>Últimos Contratos Registrados</span>
                 {% if selected_dept %}
@@ -253,33 +253,33 @@
         <div class="space-y-6">
             <!-- Indicadores -->
             <div class="grid grid-cols-2 gap-4">
-                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="card-soft p-5 rounded-xl">
                     <h3 class="text-[11px] uppercase text-gray-400 font-bold tracking-widest">Contratos Registrados</h3>
                     <p class="text-4xl font-extrabold text-[#0F172A] mt-2 tracking-tight">{{ total_contracts }}</p>
                     {% if selected_dept %}
                     <p class="text-[11px] text-gray-400 mt-1">Filtrados por departamento</p>
                     {% endif %}
                 </div>
-                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="card-soft p-5 rounded-xl">
                     <h3 class="text-[11px] uppercase text-gray-400 font-bold tracking-widest">Prestadores de Servicio</h3>
                     <p class="text-4xl font-extrabold text-[#0F172A] mt-2 tracking-tight">{{ total_providers }}</p>
                 </div>
             </div>
 
             <!-- Gráfico: Distribución por Estado -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="card-soft rounded-xl p-5">
                 <h3 class="text-sm font-bold text-[#0F172A] mb-4">Distribución por Estado</h3>
                 <div class="relative h-48"><canvas id="chartStatus"></canvas></div>
             </div>
 
             <!-- Gráfico: Contratos por Departamento -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="card-soft rounded-xl p-5">
                 <h3 class="text-sm font-bold text-[#0F172A] mb-4">Contratos por Departamento</h3>
                 <div class="relative h-48"><canvas id="chartDept"></canvas></div>
             </div>
 
             <!-- Gráfico: Duración Promedio -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="card-soft rounded-xl p-5">
                 <h3 class="text-sm font-bold text-[#0F172A] mb-4">Duración Promedio (Meses)</h3>
                 <div class="relative h-48"><canvas id="chartDur"></canvas></div>
             </div>

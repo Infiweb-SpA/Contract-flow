@@ -81,4 +81,7 @@
     --p3-crimson-800: #650104;
     --p3-crimson-900: #330002;
     --p3-crimson-950: #240001;
+
+    /* Franja superior institucional */
+    --p3-header-fade: linear-gradient(180deg, #09212a 0%, #10897d 55%, rgba(255, 245, 229, 0) 100%);
 }

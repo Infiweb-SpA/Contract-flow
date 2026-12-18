@@ -1,75 +1,83 @@
 :root {
-    /* Fondo de página: gris carbón profundo (tema oscuro) */
-    --p3-page-bg: linear-gradient(135deg, #111113 0%, #1a191a 55%, #18181b 100%);
-    --p3-page-heading: #ffffff;
-    --p3-page-muted: #b4b0b5;
-    --p3-page-border: rgba(255, 255, 255, 0.10);
+    /* Fondo de página: gris claro neutro/cálido institucional */
+    --p3-page-bg: #eef1ef;
+    --p3-page-heading: #10241d;
+    --p3-page-muted: #4b5563;
+    --p3-page-border: rgba(16, 36, 29, 0.12);
 
-    /* Selector de paleta sobre fondo oscuro */
-    --p3-switcher-bg: rgba(255, 255, 255, 0.08);
-    --p3-switcher-border: rgba(255, 255, 255, 0.18);
-    --p3-switcher-label: rgba(255, 255, 255, 0.85);
-    --p3-switcher-btn-border: rgba(255, 255, 255, 0.45);
+    /* Selector de paleta sobre fondo claro */
+    --p3-switcher-bg: rgba(16, 36, 29, 0.06);
+    --p3-switcher-border: rgba(16, 36, 29, 0.16);
+    --p3-switcher-label: rgba(16, 36, 29, 0.75);
+    --p3-switcher-btn-border: rgba(16, 36, 29, 0.35);
     --p3-switcher-btn-text: #ffffff;
-    --p3-switcher-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    --p3-switcher-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 
-    --p3-orange-50:  #fef6e6;
-    --p3-orange-100: #feedcd;
-    --p3-orange-200: #fddb9b;
-    --p3-orange-300: #fcc969;
-    --p3-orange-400: #fbb637;
-    --p3-orange-500: #faa405;
-    --p3-orange-600: #c88304;
-    --p3-orange-700: #966303;
-    --p3-orange-800: #644202;
-    --p3-orange-900: #322101;
-    --p3-orange-950: #231701;
+    /* Acento cálido (alertas, borradores) */
+    --p3-orange-50:  #fff7e8;
+    --p3-orange-100: #ffedcc;
+    --p3-orange-200: #ffdb99;
+    --p3-orange-300: #ffc966;
+    --p3-orange-400: #ffb733;
+    --p3-orange-500: #f59e0b;
+    --p3-orange-600: #c67f09;
+    --p3-orange-700: #945f07;
+    --p3-orange-800: #623f04;
+    --p3-orange-900: #312002;
+    --p3-orange-950: #211501;
 
-    --p3-mint-50:  #e5fff9;
-    --p3-mint-100: #ccfff2;
-    --p3-mint-200: #99ffe6;
-    --p3-mint-300: #66ffd9;
-    --p3-mint-400: #33ffcc;
-    --p3-mint-500: #00ffbf;
-    --p3-mint-600: #00cc99;
-    --p3-mint-700: #009973;
-    --p3-mint-800: #00664d;
-    --p3-mint-900: #003326;
-    --p3-mint-950: #00241b;
+    /* Éxito / institucional: verde */
+    --p3-mint-50:  #e9f7f1;
+    --p3-mint-100: #d2efe3;
+    --p3-mint-200: #a6dfc8;
+    --p3-mint-300: #79cfac;
+    --p3-mint-400: #4dbf91;
+    --p3-mint-500: #20af75;
+    --p3-mint-600: #178f5f;
+    --p3-mint-700: #0f6f4a;
+    --p3-mint-800: #0c5238;
+    --p3-mint-900: #0a3d2b;
+    --p3-mint-950: #072a1e;
 
-    --p3-ink-50:  #f3f2f3;
-    --p3-ink-100: #e6e5e6;
-    --p3-ink-200: #cdcace;
-    --p3-ink-300: #b4b0b5;
-    --p3-ink-400: #9b969c;
-    --p3-ink-500: #827c83;
-    --p3-ink-600: #686369;
-    --p3-ink-700: #4e4a4f;
-    --p3-ink-800: #343135;
-    --p3-ink-900: #1a191a;
-    --p3-ink-950: #121112;
+    /* Textos y neutros */
+    --p3-ink-50:  #f6f7f6;
+    --p3-ink-100: #e9ebe9;
+    --p3-ink-200: #d5d9d6;
+    --p3-ink-300: #b3bab5;
+    --p3-ink-400: #8d958f;
+    --p3-ink-500: #6b736d;
+    --p3-ink-600: #565e58;
+    --p3-ink-700: #404743;
+    --p3-ink-800: #2b312e;
+    --p3-ink-900: #191d1b;
+    --p3-ink-950: #101312;
 
-    --p3-carbon-50:  #f2f2f3;
-    --p3-carbon-100: #e4e4e7;
-    --p3-carbon-200: #c9c9cf;
-    --p3-carbon-300: #afafb6;
-    --p3-carbon-400: #94949e;
-    --p3-carbon-500: #797986;
-    --p3-carbon-600: #61616b;
-    --p3-carbon-700: #494950;
-    --p3-carbon-800: #303036;
-    --p3-carbon-900: #18181b;
-    --p3-carbon-950: #111113;
+    /* Superficies / tinta oscura */
+    --p3-carbon-50:  #f4f6f5;
+    --p3-carbon-100: #e6e9e7;
+    --p3-carbon-200: #cdd2cf;
+    --p3-carbon-300: #aab2ad;
+    --p3-carbon-400: #86918a;
+    --p3-carbon-500: #67716b;
+    --p3-carbon-600: #4f5752;
+    --p3-carbon-700: #3a413d;
+    --p3-carbon-800: #242a27;
+    --p3-carbon-900: #121917;
+    --p3-carbon-950: #0a100e;
 
-    --p3-crimson-50:  #fee6ea;
-    --p3-crimson-100: #fecdd4;
-    --p3-crimson-200: #fd9baa;
-    --p3-crimson-300: #fc697f;
-    --p3-crimson-400: #fb3754;
-    --p3-crimson-500: #fa052a;
-    --p3-crimson-600: #c80421;
-    --p3-crimson-700: #960319;
-    --p3-crimson-800: #640211;
-    --p3-crimson-900: #320108;
-    --p3-crimson-950: #230106;
+    /* Peligro */
+    --p3-crimson-50:  #fdecec;
+    --p3-crimson-100: #fad2d2;
+    --p3-crimson-200: #f3a5a6;
+    --p3-crimson-300: #ec7879;
+    --p3-crimson-400: #e54b4d;
+    --p3-crimson-500: #d92d2f;
+    --p3-crimson-600: #b02224;
+    --p3-crimson-700: #86191b;
+    --p3-crimson-800: #5c1112;
+    --p3-crimson-900: #32080a;
+    --p3-crimson-950: #220506;
+
+    /* Franja superior institucional (header + inicio del contenido) */
+    --p3-header-fade: linear-gradient(180deg, #08251c 0%, #0b3d2d 38%, rgba(14, 90, 66, 0.72) 68%, rgba(238, 241, 239, 0) 100%);
 }
