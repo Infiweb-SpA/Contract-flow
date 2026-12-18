@@ -25,7 +25,7 @@
           <td class="px-4 py-2 font-mono">{{ r.id }}</td>
           <td class="px-4 py-2">{{ r.department.name if r.department else '—' }}</td>
           <td class="px-4 py-2">{{ (r.cometido or '')[:60] }}</td>
-          <td class="px-4 py-2">{{ '{:,.0f}'.format(r.monto_estimado) if r.monto_estimado else '—' }}</td>
+          <td class="px-4 py-2">{{ '{:,.0f}'.format(r.monto_estimado).replace(',', '.') if r.monto_estimado else '—' }}</td>
           <td class="px-4 py-2">
             <span class="px-2 py-1 rounded text-xs font-medium
               {% if r.estado == 'AUTORIZADO' %}bg-green-100 text-green-700

@@ -43,7 +43,7 @@ def requerimiento_create():
             perfil_requerido = (request.form.get('perfil_requerido') or '').strip()
             plazo = (request.form.get('plazo') or '').strip()
             monto_raw = (request.form.get('monto_estimado') or '').strip()
-            monto_estimado = float(monto_raw) if monto_raw else None
+            monto_estimado = float(re.sub(r'\D', '', monto_raw)) if monto_raw else None
             tipo_monto = (request.form.get('tipo_monto') or '').strip() or None
             duracion = (request.form.get('duracion') or '').strip() or None
             justificacion = (request.form.get('justificacion') or '').strip()

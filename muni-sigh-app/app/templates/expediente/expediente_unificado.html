@@ -20,7 +20,7 @@
       <div class="text-sm space-y-1">
         <div>#{{ requerimiento.id }} — {{ requerimiento.estado }}</div>
         <div>Plazo: {{ requerimiento.plazo or '—' }}</div>
-        <div>Monto estimado: {{ '{:,.0f}'.format(requerimiento.monto_estimado) if requerimiento.monto_estimado else '—' }}{% if requerimiento.tipo_monto %} ({{ requerimiento.tipo_monto }}){% endif %}{% if requerimiento.duracion %} - {{ requerimiento.duracion }}{% endif %}</div>
+        <div>Monto estimado: {{ '{:,.0f}'.format(requerimiento.monto_estimado).replace(',', '.') if requerimiento.monto_estimado else '—' }}{% if requerimiento.tipo_monto %} ({{ requerimiento.tipo_monto }}){% endif %}{% if requerimiento.duracion %} - {{ requerimiento.duracion }}{% endif %}</div>
       </div>
     {% else %}
       <p class="text-sm text-gray-500">Sin requerimiento vinculado.</p>
