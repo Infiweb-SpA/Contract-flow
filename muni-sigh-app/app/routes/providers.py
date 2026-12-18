@@ -159,7 +159,7 @@ def antecedentes_upload(provider_id):
     db.session.commit()
 
     from app.services.audit_service import log_action
-    log_action('PROVIDER_DOC_UPLOADED', 'service_provider', provider.id, {'doc_type': doc_type, 'file': filename})
+    log_action('PROVIDER_DOC_UPLOADED', 'service_provider', provider.id, {'doc_type': doc_type, 'file': file.filename})
     flash('Documento subido correctamente.', 'success')
     return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
 
