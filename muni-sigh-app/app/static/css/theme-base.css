@@ -236,6 +236,13 @@ nav.bg-slate-900 {
     color: var(--p3-orange-950);
 }
 
+/* ── KPIs del panel de control ──────────────────────────────────────────── */
+.kpi-value-total { color: var(--p3-carbon-900); }
+.kpi-value-reserved { color: var(--p3-orange-500); }
+.kpi-value-committed { color: var(--p3-mint-600); }
+.kpi-value-available { color: var(--p3-mint-700); }
+.kpi-value-danger { color: var(--p3-crimson-600); }
+
 /* ── Selector de paleta (dashboard) ──────────────────────────────────────── */
 .palette-switcher {
     display: inline-flex;

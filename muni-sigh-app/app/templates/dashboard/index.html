@@ -14,25 +14,24 @@
         </div>
     </div>
 
-    <!-- Encabezado -->
-    <div class="flex justify-between items-center bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-        <div class="flex items-center gap-3">
-            <img src="{{ url_for('static', filename='logos_muni/LOGO_CUNCO_Recuperado-08.png') }}" alt="Logo Municipalidad de Cunco" class="h-10 w-auto">
-            <div>
-                <h1 class="text-2xl font-bold text-[#0F172A]">Panel de Control</h1>
-                <p class="text-sm text-gray-500">Gestión Integrada de Honorarios Municipales ({{ g.municipio_nombre | default('SIGH-MUNI') }})</p>
+    <!-- Panel de Control: encabezado + bolsa presupuestaria -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Encabezado -->
+        <div class="px-6 py-5 flex flex-wrap justify-between items-center gap-4 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <img src="{{ url_for('static', filename='logos_muni/LOGO_CUNCO_Recuperado-08.png') }}" alt="Logo Municipalidad de Cunco" class="h-10 w-auto">
+                <div>
+                    <h1 class="text-2xl font-bold text-[#0F172A]">Panel de Control</h1>
+                    <p class="text-sm text-gray-500">Gestión Integrada de Honorarios Municipales ({{ g.municipio_nombre | default('SIGH-MUNI') }})</p>
+                </div>
             </div>
-        </div>
-        <div class="flex space-x-2">
             <a href="{{ url_for('contract_builder.create') }}" class="bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-medium px-3 py-1.5 rounded-md shadow transition">
                 + Armar Nuevo Contrato
             </a>
         </div>
-    </div>
 
-    <!-- Bolsa Presupuestaria de Honorarios -->
-    <div class="bg-white/95 backdrop-blur-sm p-6 rounded-xl shadow-sm border border-slate-200/80">
-        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <!-- Bolsa Presupuestaria de Honorarios -->
+        <div class="px-6 pt-4 pb-2 flex flex-wrap justify-between items-center gap-3">
             <div>
                 <h3 class="text-xs uppercase text-gray-400 font-bold tracking-widest">Bolsa Presupuestaria de Honorarios {{ current_year }}</h3>
                 <p class="text-xs text-gray-400 mt-1">Saldo disponible = monto total − reservado (borradores) − comprometido (emitidos).</p>
@@ -45,204 +44,247 @@
         </div>
 
         {% if bolsa.existe %}
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="p-4 rounded-lg bg-slate-50 border border-slate-200">
+        <!-- Indicadores de la bolsa -->
+        <div class="px-6 py-4 grid grid-cols-2 md:grid-cols-4 gap-y-5">
+            <div class="md:pr-5 md:border-r border-slate-100">
                 <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Monto total ingresado</p>
-                <p class="text-2xl font-extrabold text-[#0F172A] mt-1">${{ '{:,.0f}'.format(bolsa.monto_total) }}</p>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                    <p class="text-2xl font-extrabold kpi-value-total">${{ '{:,.0f}'.format(bolsa.monto_total) }}</p>
+                    <svg class="hidden md:block w-7 h-7 text-gray-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </div>
                 <p class="text-[11px] text-gray-400 mt-1">Bolsa {{ current_year }}</p>
             </div>
-            <div class="p-4 rounded-lg bg-amber-50 border border-amber-200">
-                <p class="text-[11px] uppercase text-amber-600 font-bold tracking-wide">Reservado (borradores)</p>
-                <p class="text-2xl font-extrabold text-amber-700 mt-1">${{ '{:,.0f}'.format(bolsa.reservado) }}</p>
-                <p class="text-[11px] text-amber-600 mt-1">{{ bolsa.reservados_count }} contrato(s) sin emitir</p>
+            <div class="md:px-5 md:border-r border-slate-100">
+                <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Reservado (borradores)</p>
+                <p class="text-2xl font-extrabold kpi-value-reserved mt-1">${{ '{:,.0f}'.format(bolsa.reservado) }}</p>
+                <p class="text-[11px] text-gray-400 mt-1">{{ bolsa.reservados_count }} contrato(s) sin emitir</p>
             </div>
-            <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200">
-                <p class="text-[11px] uppercase text-emerald-600 font-bold tracking-wide">Comprometido (emitidos)</p>
-                <p class="text-2xl font-extrabold text-emerald-700 mt-1">${{ '{:,.0f}'.format(bolsa.comprometido) }}</p>
-                <p class="text-[11px] text-emerald-600 mt-1">{{ bolsa.comprometidos_count }} contrato(s) emitido(s){% if bolsa.terminados_count %} · {{ bolsa.terminados_count }} terminado(s){% endif %}</p>
+            <div class="md:px-5 md:border-r border-slate-100">
+                <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Comprometido (emitidos)</p>
+                <p class="text-2xl font-extrabold kpi-value-committed mt-1">${{ '{:,.0f}'.format(bolsa.comprometido) }}</p>
+                <p class="text-[11px] text-gray-400 mt-1">{{ bolsa.comprometidos_count }} contrato(s) emitido(s){% if bolsa.terminados_count %} · {{ bolsa.terminados_count }} terminado(s){% endif %}</p>
             </div>
-            <div class="p-4 rounded-lg {{ 'bg-red-50 border-red-200' if bolsa.disponible < 0 else 'bg-emerald-50 border-emerald-200' }}">
-                <p class="text-[11px] uppercase {{ 'text-red-600' if bolsa.disponible < 0 else 'text-emerald-600' }} font-bold tracking-wide">Saldo disponible</p>
-                <p class="text-2xl font-extrabold {{ 'text-red-600' if bolsa.disponible < 0 else 'text-emerald-700' }} mt-1">${{ '{:,.0f}'.format(bolsa.disponible) }}</p>
-                <p class="text-[11px] {{ 'text-red-600' if bolsa.disponible < 0 else 'text-emerald-600' }} mt-1">{{ 'Sobregirado' if bolsa.disponible < 0 else 'Disponible para nuevas contrataciones' }}</p>
+            <div class="md:pl-5">
+                <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Saldo disponible</p>
+                <p class="text-2xl font-extrabold mt-1 {{ 'kpi-value-danger' if bolsa.disponible < 0 else 'kpi-value-available' }}">${{ '{:,.0f}'.format(bolsa.disponible) }}</p>
+                <p class="text-[11px] text-gray-400 mt-1">{{ 'Sobregirado' if bolsa.disponible < 0 else 'Disponible para nuevos contratos' }}</p>
             </div>
         </div>
-        <div class="mt-3 px-4 py-3 rounded-lg border text-xs {{ 'bg-red-50 border-red-200 text-red-700' if bolsa.excede_tope else 'bg-slate-50 border-slate-200 text-slate-600' }}">
-            {% if bolsa.gasto_remuneraciones_planta %}
-                <span class="font-semibold">Tope legal (Ley 19.280, art. 13):</span>
-                10% de las remuneraciones de planta = <strong>${{ '{:,.0f}'.format(bolsa.tope_legal) }}</strong>.
-                Gasto anual en honorarios: <strong>${{ '{:,.0f}'.format(bolsa.honorarios_anio) }}</strong>.
-                {% if bolsa.excede_tope %}
-                    <span class="font-semibold">⚠ El gasto en honorarios supera el tope legal.</span>
+
+        <!-- Tope legal -->
+        <div class="px-6 pb-4">
+            <div class="px-4 py-2.5 rounded-lg border text-xs flex items-start gap-2 {{ 'bg-red-50 border-red-200 text-red-700' if bolsa.excede_tope else 'bg-slate-50 border-slate-200 text-slate-600' }}">
+                <span class="font-bold flex-shrink-0">ⓘ</span>
+                <span>
+                {% if bolsa.gasto_remuneraciones_planta %}
+                    <span class="font-semibold">Tope legal (Ley 19.280, art. 13):</span>
+                    10% de las remuneraciones de planta = <strong>${{ '{:,.0f}'.format(bolsa.tope_legal) }}</strong> ·
+                    Gasto anual en honorarios: <strong>${{ '{:,.0f}'.format(bolsa.honorarios_anio) }}</strong> ·
+                    {% if bolsa.excede_tope %}
+                        <span class="font-semibold">⚠ El gasto en honorarios supera el tope legal.</span>
+                    {% else %}
+                        Dentro del tope legal.
+                    {% endif %}
                 {% else %}
-                    Dentro del tope legal.
+                    <span class="font-semibold">Tope legal (Ley 19.280, art. 13):</span>
+                    configure el gasto en remuneraciones del personal de planta para calcular el 10% legal.
                 {% endif %}
-            {% else %}
-                <span class="font-semibold">Tope legal (Ley 19.280, art. 13):</span>
-                configure el gasto en remuneraciones del personal de planta para calcular el 10% legal.
+                </span>
+            </div>
+            {% if bolsa.alerta_saldo_bajo %}
+            <div class="mt-2 px-4 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">
+                ⚠ Alerta de saldo bajo: queda {{ '%.1f'|format(bolsa.pct_disponible) }}% del saldo (umbral configurado: {{ '%.0f'|format(bolsa.umbral_alerta) }}%).
+            </div>
             {% endif %}
         </div>
-        {% if bolsa.alerta_saldo_bajo %}
-        <div class="mt-2 px-4 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">
-            ⚠ Alerta de saldo bajo: queda {{ '%.1f'|format(bolsa.pct_disponible) }}% del saldo (umbral configurado: {{ '%.0f'|format(bolsa.umbral_alerta) }}%).
-        </div>
-        {% endif %}
         {% else %}
-        <div class="p-6 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500">
-            Aún no se ha definido la bolsa presupuestaria de honorarios {{ current_year }}.
-            {% if can_manage_budget %}
-            <a href="{{ url_for('expediente.presupuesto', anio=current_year) }}" class="text-[#2563eb] font-semibold hover:underline ml-1">Definir ahora</a>
-            {% endif %}
+        <div class="px-6 pb-6">
+            <div class="p-6 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500">
+                Aún no se ha definido la bolsa presupuestaria de honorarios {{ current_year }}.
+                {% if can_manage_budget %}
+                <a href="{{ url_for('expediente.presupuesto', anio=current_year) }}" class="text-[#2563eb] font-semibold hover:underline ml-1">Definir ahora</a>
+                {% endif %}
+            </div>
         </div>
         {% endif %}
     </div>
 
-    <!-- Indicadores (solo 2 tarjetas) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white/95 backdrop-blur-sm p-8 rounded-xl shadow-sm border border-slate-200/80">
-            <h3 class="text-xs uppercase text-gray-400 font-bold tracking-widest">Contratos Registrados</h3>
-            <p class="text-5xl font-extrabold text-[#0F172A] mt-3 tracking-tight">{{ total_contracts }}</p>
-            {% if selected_dept %}
-            <p class="text-xs text-gray-400 mt-2">Filtrados por departamento</p>
-            {% endif %}
-        </div>
-        <div class="bg-white/95 backdrop-blur-sm p-8 rounded-xl shadow-sm border border-slate-200/80">
-            <h3 class="text-xs uppercase text-gray-400 font-bold tracking-widest">Prestadores de Servicio</h3>
-            <p class="text-5xl font-extrabold text-[#0F172A] mt-3 tracking-tight">{{ total_providers }}</p>
-        </div>
-    </div>
+    <!-- Contenido principal: contratos (izq) + resumen y gráficos (der) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
-    <!-- Gráficos Corporativos -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Gráfico 1: Comparativa por Departamento -->
-        <div class="bg-white/95 backdrop-blur-sm rounded-xl shadow-sm border border-slate-200/80 p-6">
-            <h3 class="text-sm font-bold text-[#0F172A] mb-4">Contratos por Departamento</h3>
-            <div class="relative h-56"><canvas id="chartDept"></canvas></div>
-        </div>
-        <!-- Gráfico 2: Distribución por Estado -->
-        <div class="bg-white/95 backdrop-blur-sm rounded-xl shadow-sm border border-slate-200/80 p-6">
-            <h3 class="text-sm font-bold text-[#0F172A] mb-4">Distribución por Estado</h3>
-            <div class="relative h-56"><canvas id="chartStatus"></canvas></div>
-        </div>
-        <!-- Gráfico 3: Duración Promedio -->
-        <div class="bg-white/95 backdrop-blur-sm rounded-xl shadow-sm border border-slate-200/80 p-6">
-            <h3 class="text-sm font-bold text-[#0F172A] mb-4">Duración Promedio (Meses)</h3>
-            <div class="relative h-56"><canvas id="chartDur"></canvas></div>
-        </div>
-    </div>
+        <!-- Tabla Últimos Contratos -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 font-bold text-gray-700 text-sm flex justify-between items-center">
+                <span>Últimos Contratos Registrados</span>
+                {% if selected_dept %}
+                <a href="{{ url_for('dashboard.index') }}" class="text-xs text-[#2563eb] hover:underline font-semibold">
+                    ✕ Limpiar filtro
+                </a>
+                {% endif %}
+            </div>
 
-    <!-- Tabla Últimos Contratos -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-200 font-bold text-gray-700 text-sm flex justify-between items-center">
-            <span>Últimos Contratos Registrados</span>
-            {% if selected_dept %}
-            <a href="{{ url_for('dashboard.index') }}" class="text-xs text-[#2563eb] hover:underline font-semibold">
-                ✕ Limpiar filtro
-            </a>
-            {% endif %}
-        </div>
+            <!-- FILTROS DE TABLA -->
+            <div class="px-5 py-3 border-b border-slate-100 bg-gray-50">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Filtro por departamento (server-side) -->
+                    <div class="relative">
+                        <select id="dept_filter_select"
+                            onchange="filterByDepartment(this.value)"
+                            class="pl-3 pr-8 py-1.5 border border-gray-300 rounded-md text-xs bg-white focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] transition cursor-pointer appearance-none">
+                            <option value="">Todos los departamentos</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if selected_dept == dept.id|string %}selected{% endif %}>
+                                {{ dept.code }} — {{ dept.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
 
-        <!-- FILTROS DE TABLA -->
-        <div class="px-6 py-3 border-b border-gray-100 bg-gray-50">
-            <div class="flex flex-wrap items-center gap-3">
-                <!-- Filtro por departamento (server-side) -->
-                <div class="relative">
-                    <select id="dept_filter_select"
-                        onchange="filterByDepartment(this.value)"
-                        class="pl-3 pr-8 py-2 border border-gray-300 rounded-md text-sm bg-white focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] transition cursor-pointer appearance-none">
-                        <option value="">Todos los departamentos</option>
-                        {% for dept in departments %}
-                        <option value="{{ dept.id }}" {% if selected_dept == dept.id|string %}selected{% endif %}>
-                            {{ dept.code }} — {{ dept.name }}
-                        </option>
+                    <!-- Filtro por texto (client-side) -->
+                    <div class="relative flex-grow min-w-[160px] max-w-sm">
+                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" id="table_filter_input"
+                            placeholder="Filtrar por nombre o RUT..."
+                            autocomplete="off"
+                            class="w-full pl-9 pr-4 py-1.5 border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] transition">
+                    </div>
+
+                    <!-- Filtro por estado (client-side) -->
+                    <div class="relative">
+                        <select id="status_filter_select"
+                            class="pl-3 pr-8 py-1.5 border border-gray-300 rounded-md text-xs bg-white focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] transition cursor-pointer appearance-none">
+                            <option value="">Todos los estados</option>
+                            {% for code, label in status_options %}
+                            <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[720px] text-left text-xs text-gray-600" id="contracts_table">
+                    <thead class="text-[11px] uppercase text-gray-400 bg-white border-b border-slate-100">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Correlativo</th>
+                            <th class="px-4 py-3 font-semibold">Prestador</th>
+                            <th class="px-4 py-3 font-semibold">Cargo</th>
+                            <th class="px-4 py-3 font-semibold">Departamento</th>
+                            <th class="px-4 py-3 font-semibold">Origen</th>
+                            <th class="px-4 py-3 font-semibold">Estado</th>
+                            <th class="px-4 py-3 font-semibold">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for contract in recent_contracts %}
+                        {% set words = contract.provider.full_name.split() %}
+                        <tr class="hover:bg-gray-50 contract-row transition-colors duration-150"
+                            data-status="{{ contract.status }}"
+                            data-search="{{ contract.provider.full_name | lower }} {{ contract.provider.rut | lower }} {{ contract.contract_number | lower }} {{ contract.position_title | lower }} {{ contract.department.code | lower }} {{ contract.department.name | lower }}">
+                            <td class="px-4 py-3.5 font-semibold text-[#0F172A] whitespace-nowrap">{{ contract.contract_number }}</td>
+                            <td class="px-4 py-3.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 inline-flex items-center justify-center text-[10px] font-bold flex-shrink-0">{{ (words[0][:1] if words else '') ~ (words[1][:1] if words|length > 1 else '') }}</span>
+                                    <span class="leading-tight">{{ contract.provider.full_name }}</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3.5">{{ contract.position_title }}</td>
+                            <td class="px-4 py-3.5">
+                                <span class="text-[11px] font-mono text-gray-600 bg-gray-50 px-2 py-0.5 rounded-full">{{ contract.department.code }}</span>
+                                <span class="text-[11px] text-gray-400 ml-1 hidden xl:inline">{{ contract.department.name }}</span>
+                            </td>
+                            <td class="px-4 py-3.5"><span class="bg-emerald-100 text-emerald-800 text-[10px] px-2.5 py-0.5 rounded-full font-medium">{{ contract.creation_type }}</span></td>
+                            <td class="px-4 py-3.5">
+                                {% set st = contract.status %}
+                                <span class="text-[10px] px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap
+                                    {% if st == 'BORRADOR' %}bg-amber-100 text-amber-800
+                                    {% elif st in ('CREADO_PARA_FIRMA', 'EN_VISACION', 'EN_FIRMA') %}bg-blue-50 text-blue-800
+                                    {% elif st in ('EMITIDO', 'VISADO', 'REGISTRADO', 'SIAPER_PENDIENTE') %}bg-emerald-50 text-emerald-800
+                                    {% elif st == 'EN_EJECUCION' %}bg-emerald-100 text-emerald-800
+                                    {% elif st == 'FINALIZADO' %}bg-slate-100 text-slate-600
+                                    {% elif st in ('OBSERVADO', 'REPARADO') %}bg-yellow-100 text-yellow-800
+                                    {% elif st == 'RECHAZADO' %}bg-red-100 text-red-700
+                                    {% else %}bg-slate-100 text-slate-600{% endif %}"
+                                    title="{{ contract.status_description(contract.status) }}">
+                                    {{ contract.status_label }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3.5">
+                                <div class="flex items-center gap-2.5 whitespace-nowrap">
+                                    <a href="{{ url_for('contract_builder.detail', contract_id=contract.id) }}" class="text-[#2563eb] hover:underline font-semibold text-[11px]">
+                                        Ver Detalle
+                                    </a>
+                                    <a href="{{ url_for('contract_builder.preview', contract_id=contract.id) }}" target="_blank" class="text-gray-600 hover:underline font-semibold text-[11px]">
+                                        Imprimir / PDF
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr id="no_results_row" style="display:none;">
+                            <td colspan="7" class="px-6 py-6 text-center text-gray-400 text-sm">No hay contratos que coincidan con el filtro.</td>
+                        </tr>
+                        <tr>
+                            <td colspan="7" class="px-6 py-6 text-center text-gray-400 text-sm">
+                                {% if selected_dept %}
+                                    No hay contratos registrados para este departamento.
+                                {% else %}
+                                    No hay contratos registrados aún.
+                                {% endif %}
+                            </td>
+                        </tr>
                         {% endfor %}
-                    </select>
-                    <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </div>
-
-                <!-- Separador visual -->
-                <div class="h-6 w-px bg-gray-300"></div>
-
-                <!-- Filtro por texto (client-side, existente) -->
-                <div class="relative flex-grow max-w-md">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                    <input type="text" id="table_filter_input"
-                        placeholder="Filtrar por nombre o RUT..."
-                        autocomplete="off"
-                        class="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] transition">
-                </div>
-
-                <!-- Filtro por estado (client-side) -->
-                <div class="relative">
-                    <select id="status_filter_select"
-                        class="pl-3 pr-8 py-2 border border-gray-300 rounded-md text-sm bg-white focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] transition cursor-pointer appearance-none">
-                        <option value="">Todos los estados</option>
-                        {% for code, label in status_options %}
-                        <option value="{{ code }}">{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                    <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </div>
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <table class="w-full text-left text-sm text-gray-600" id="contracts_table">
-            <thead class="text-xs text-gray-400 border-b">
-                <tr>
-                    <th class="px-6 py-3">Correlativo</th>
-                    <th class="px-6 py-3">Prestador</th>
-                    <th class="px-6 py-3">Cargo</th>
-                    <th class="px-6 py-3">Departamento</th>
-                    <th class="px-6 py-3">Origen</th>
-                    <th class="px-6 py-3">Estado</th>
-                    <th class="px-6 py-3">Acciones</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-                {% for contract in recent_contracts %}
-                <tr class="hover:bg-gray-50 contract-row transition-colors duration-150"
-                    data-status="{{ contract.status }}"
-                    data-search="{{ contract.provider.full_name | lower }} {{ contract.provider.rut | lower }} {{ contract.contract_number | lower }} {{ contract.position_title | lower }} {{ contract.department.code | lower }} {{ contract.department.name | lower }}">
-                    <td class="px-6 py-5 font-semibold text-[#0F172A]">{{ contract.contract_number }}</td>
-                    <td class="px-6 py-5">{{ contract.provider.full_name }}</td>
-                    <td class="px-6 py-5">{{ contract.position_title }}</td>
-                    <td class="px-6 py-5">
-                        <span class="text-xs font-mono text-gray-600 bg-gray-50 px-2.5 py-1 rounded-full">{{ contract.department.code }}</span>
-                        <span class="text-xs text-gray-400 ml-1 hidden lg:inline">{{ contract.department.name }}</span>
-                    </td>
-                    <td class="px-6 py-5"><span class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-medium">{{ contract.creation_type }}</span></td>
-                    <td class="px-6 py-5"><span class="bg-amber-100 text-amber-800 text-xs px-3 py-1 rounded-full font-semibold">{{ contract.status_label }}</span></td>
-                    <td class="px-6 py-5 flex space-x-3">
-                        <a href="{{ url_for('contract_builder.detail', contract_id=contract.id) }}" class="text-[#2563eb] hover:underline font-semibold text-xs">
-                            Ver Detalle
-                        </a>
-                        <a href="{{ url_for('contract_builder.preview', contract_id=contract.id) }}" target="_blank" class="text-gray-600 hover:underline font-semibold text-xs">
-                            Imprimir / PDF
-                        </a>
-                    </td>
-                </tr>
-                {% else %}
-                <tr id="no_results_row" style="display:none;">
-                    <td colspan="7" class="px-6 py-6 text-center text-gray-400 text-sm">No hay contratos que coincidan con el filtro.</td>
-                </tr>
-                <tr>
-                    <td colspan="7" class="px-6 py-6 text-center text-gray-400 text-sm">
-                        {% if selected_dept %}
-                            No hay contratos registrados para este departamento.
-                        {% else %}
-                            No hay contratos registrados aún.
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <!-- Columna derecha: indicadores y gráficos -->
+        <div class="space-y-6">
+            <!-- Indicadores -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-[11px] uppercase text-gray-400 font-bold tracking-widest">Contratos Registrados</h3>
+                    <p class="text-4xl font-extrabold text-[#0F172A] mt-2 tracking-tight">{{ total_contracts }}</p>
+                    {% if selected_dept %}
+                    <p class="text-[11px] text-gray-400 mt-1">Filtrados por departamento</p>
+                    {% endif %}
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-[11px] uppercase text-gray-400 font-bold tracking-widest">Prestadores de Servicio</h3>
+                    <p class="text-4xl font-extrabold text-[#0F172A] mt-2 tracking-tight">{{ total_providers }}</p>
+                </div>
+            </div>
+
+            <!-- Gráfico: Distribución por Estado -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-sm font-bold text-[#0F172A] mb-4">Distribución por Estado</h3>
+                <div class="relative h-48"><canvas id="chartStatus"></canvas></div>
+            </div>
+
+            <!-- Gráfico: Contratos por Departamento -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-sm font-bold text-[#0F172A] mb-4">Contratos por Departamento</h3>
+                <div class="relative h-48"><canvas id="chartDept"></canvas></div>
+            </div>
+
+            <!-- Gráfico: Duración Promedio -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-sm font-bold text-[#0F172A] mb-4">Duración Promedio (Meses)</h3>
+                <div class="relative h-48"><canvas id="chartDur"></canvas></div>
+            </div>
+        </div>
+
     </div>
 </div>
 
