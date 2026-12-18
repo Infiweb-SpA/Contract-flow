@@ -84,7 +84,7 @@
                     <td class="px-6 py-4 text-right text-sm font-medium">
                         <div class="flex flex-wrap items-center justify-end gap-2">
                             {% if d.file_path %}
-                            <a href="{{ url_for('files.serve', path=d.file_path) }}" target="_blank" class="text-[#1e3a8a] hover:underline font-semibold">Ver</a>
+                            <a href="{{ url_for('files.serve', relpath=d.file_path) }}" target="_blank" class="text-[#1e3a8a] hover:underline font-semibold">Ver</a>
                             {% endif %}
                             {% if session.get('user_role') in ['ADMIN_RRHH','SUPERADMIN'] %}
                             <form method="POST" action="{{ url_for('providers.antecedentes_verify', doc_id=d.id) }}" class="inline">
