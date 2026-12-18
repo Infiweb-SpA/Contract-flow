@@ -5,6 +5,10 @@ from app import db
 
 # ── Catálogo central de estados de contrato (código -> etiqueta) ──
 STATUS_LABELS = {
+    'REQUERIMIENTO': 'Requerimiento',
+    'AUTORIZADO': 'Autorizado',
+    'CDP_EMITIDO': 'CDP Emitido',
+    'ANTECEDENTES_OK': 'Antecedentes OK',
     'BORRADOR': 'Borrador',
     'CREADO_PARA_FIRMA': 'Creado para Firma',
     'EN_VISACION': 'En Visacion',
