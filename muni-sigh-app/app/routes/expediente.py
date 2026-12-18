@@ -3,6 +3,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from datetime import datetime, date
 from werkzeug.utils import secure_filename
 import os
+import re
 
 from app import db
 from app.auth.utils import login_required, role_required, get_current_user
@@ -167,10 +168,13 @@ def presupuesto():
 
             if not gasto_raw:
                 raise ValueError('El gasto anual en remuneraciones del personal de planta es obligatorio.')
-            gasto = float(gasto_raw)
+            # El formulario formatea los montos con puntos de miles; se normalizan.
+            def _numero(s):
+                return float(re.sub(r'\D', '', s) or 0)
+            gasto = _numero(gasto_raw)
             # El monto total se autocompleta con el tope legal (10% del gasto)
             # cuando el formulario no lo envía explícitamente.
-            monto_total = float(monto_raw) if monto_raw else gasto * 0.10
+            monto_total = _numero(monto_raw) if monto_raw else gasto * 0.10
             if monto_total <= 0:
                 raise ValueError('El monto total de honorarios debe ser mayor a 0.')
             if gasto <= 0:
