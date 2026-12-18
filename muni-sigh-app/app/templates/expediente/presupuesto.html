@@ -115,6 +115,21 @@
                 <button type="submit" class="px-4 py-2 bg-[#faa405] hover:bg-[#c88304] text-[#231701] rounded-md text-sm font-bold">Guardar bolsa</button>
             </div>
         </form>
+        <script>
+            (function () {
+                var gasto = document.querySelector('input[name="gasto_remuneraciones_planta"]');
+                var monto = document.querySelector('input[name="monto_total"]');
+                if (!gasto || !monto) return;
+                function sync() {
+                    var v = parseFloat(gasto.value || '0');
+                    if (!isNaN(v) && v > 0) {
+                        monto.value = Math.round(v * 0.10);
+                    }
+                }
+                gasto.addEventListener('input', sync);
+                gasto.addEventListener('change', sync);
+            })();
+        </script>
     </div>
     {% endif %}
 
