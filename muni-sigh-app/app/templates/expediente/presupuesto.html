@@ -94,9 +94,10 @@
             <input type="hidden" name="anio" value="{{ anio }}">
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">Monto total honorarios {{ anio }} <span class="text-red-500">*</span></label>
-                <input type="number" name="monto_total" min="1" step="1" required
+                <input type="number" name="monto_total" min="1" step="1" required readonly
                     value="{{ monto_value }}"
-                    class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+                    title="Se calcula automáticamente como el 10% del gasto anual en remuneraciones de planta."
+                    class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-slate-50">
                 <p class="text-[10px] text-slate-400 mt-1">Define el saldo disponible que se descuenta con cada contrato.</p>
             </div>
             <div>

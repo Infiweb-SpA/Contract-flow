@@ -165,12 +165,12 @@ def presupuesto():
             gasto_raw = (request.form.get('gasto_remuneraciones_planta') or '').strip()
             notas = (request.form.get('notas') or '').strip() or None
 
-            if not monto_raw:
-                raise ValueError('El monto total de honorarios es obligatorio.')
             if not gasto_raw:
                 raise ValueError('El gasto anual en remuneraciones del personal de planta es obligatorio.')
-            monto_total = float(monto_raw)
             gasto = float(gasto_raw)
+            # El monto total se autocompleta con el tope legal (10% del gasto)
+            # cuando el formulario no lo envía explícitamente.
+            monto_total = float(monto_raw) if monto_raw else gasto * 0.10
             if monto_total <= 0:
                 raise ValueError('El monto total de honorarios debe ser mayor a 0.')
             if gasto <= 0:
