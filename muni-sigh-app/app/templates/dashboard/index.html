@@ -44,29 +44,33 @@
         </div>
 
         {% if bolsa.existe %}
-        <!-- Indicadores de la bolsa -->
-        <div class="px-6 py-4 grid grid-cols-2 md:grid-cols-4 gap-y-5">
-            <div class="md:pr-5 md:border-r border-slate-100">
+        <!-- Indicadores: KPIs + bolsa en una sola fila -->
+        <div class="px-6 py-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div class="md:border-r border-slate-100 md:pr-4">
+                <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Contratos Registrados</p>
+                <p class="text-2xl font-extrabold text-[#0F172A] mt-1">{{ total_contracts }}</p>
+                {% if selected_dept %}<p class="text-[11px] text-gray-400 mt-1">Filtrados por departamento</p>{% endif %}
+            </div>
+            <div class="md:border-r border-slate-100 md:px-4">
+                <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Prestadores de Servicio</p>
+                <p class="text-2xl font-extrabold text-[#0F172A] mt-1">{{ total_providers }}</p>
+            </div>
+            <div class="md:border-r border-slate-100 md:px-4">
                 <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Monto total ingresado</p>
-                <div class="flex items-center justify-between gap-2 mt-1">
-                    <p class="text-2xl font-extrabold kpi-value-total">${{ '{:,.0f}'.format(bolsa.monto_total) }}</p>
-                    <svg class="hidden md:block w-7 h-7 text-gray-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </div>
+                <p class="text-2xl font-extrabold kpi-value-total mt-1">${{ '{:,.0f}'.format(bolsa.monto_total) }}</p>
                 <p class="text-[11px] text-gray-400 mt-1">Bolsa {{ current_year }}</p>
             </div>
-            <div class="md:px-5 md:border-r border-slate-100">
+            <div class="md:border-r border-slate-100 md:px-4">
                 <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Reservado (borradores)</p>
                 <p class="text-2xl font-extrabold kpi-value-reserved mt-1">${{ '{:,.0f}'.format(bolsa.reservado) }}</p>
                 <p class="text-[11px] text-gray-400 mt-1">{{ bolsa.reservados_count }} contrato(s) sin emitir</p>
             </div>
-            <div class="md:px-5 md:border-r border-slate-100">
+            <div class="md:border-r border-slate-100 md:px-4">
                 <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Comprometido (emitidos)</p>
                 <p class="text-2xl font-extrabold kpi-value-committed mt-1">${{ '{:,.0f}'.format(bolsa.comprometido) }}</p>
                 <p class="text-[11px] text-gray-400 mt-1">{{ bolsa.comprometidos_count }} contrato(s) emitido(s){% if bolsa.terminados_count %} · {{ bolsa.terminados_count }} terminado(s){% endif %}</p>
             </div>
-            <div class="md:pl-5">
+            <div class="md:pl-4">
                 <p class="text-[11px] uppercase text-gray-400 font-bold tracking-wide">Saldo disponible</p>
                 <p class="text-2xl font-extrabold mt-1 {{ 'kpi-value-danger' if bolsa.disponible < 0 else 'kpi-value-available' }}">${{ '{:,.0f}'.format(bolsa.disponible) }}</p>
                 <p class="text-[11px] text-gray-400 mt-1">{{ 'Sobregirado' if bolsa.disponible < 0 else 'Disponible para nuevos contratos' }}</p>
@@ -111,11 +115,24 @@
         {% endif %}
     </div>
 
-    <!-- Contenido principal: contratos (izq) + resumen y gráficos (der) -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <!-- Gráficos (3 columnas) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="card-soft rounded-xl p-5">
+            <h3 class="text-sm font-bold text-[#0F172A] mb-4">Distribución por Estado</h3>
+            <div class="relative h-64"><canvas id="chartStatus"></canvas></div>
+        </div>
+        <div class="card-soft rounded-xl p-5">
+            <h3 class="text-sm font-bold text-[#0F172A] mb-4">Contratos por Departamento</h3>
+            <div class="relative h-64"><canvas id="chartDept"></canvas></div>
+        </div>
+        <div class="card-soft rounded-xl p-5">
+            <h3 class="text-sm font-bold text-[#0F172A] mb-4">Duración Promedio (Meses)</h3>
+            <div class="relative h-64"><canvas id="chartDur"></canvas></div>
+        </div>
+    </div>
 
-        <!-- Tabla Últimos Contratos -->
-        <div class="lg:col-span-2 card-soft rounded-xl overflow-hidden">
+    <!-- Tabla Últimos Contratos (ancho completo) -->
+    <div class="card-soft rounded-xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 font-bold text-gray-700 text-sm flex justify-between items-center">
                 <span>Últimos Contratos Registrados</span>
                 {% if selected_dept %}
@@ -172,17 +189,17 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[720px] text-left text-xs text-gray-600" id="contracts_table">
+            <div class="overflow-x-auto lg:overflow-visible max-h-[900px] overflow-y-auto" id="contracts_table_container">
+                <table class="w-full min-w-[860px] lg:min-w-0 text-left text-xs text-gray-600" id="contracts_table">
                     <thead class="text-[11px] uppercase text-gray-400 bg-white border-b border-slate-100">
                         <tr>
-                            <th class="px-4 py-3 font-semibold">Correlativo</th>
-                            <th class="px-4 py-3 font-semibold">Prestador</th>
-                            <th class="px-4 py-3 font-semibold">Cargo</th>
-                            <th class="px-4 py-3 font-semibold">Departamento</th>
-                            <th class="px-4 py-3 font-semibold">Origen</th>
-                            <th class="px-4 py-3 font-semibold">Estado</th>
-                            <th class="px-4 py-3 font-semibold">Acciones</th>
+                            <th class="px-3 py-3 font-semibold whitespace-nowrap">Correlativo</th>
+                            <th class="px-3 py-3 font-semibold whitespace-nowrap">Prestador</th>
+                            <th class="px-3 py-3 font-semibold whitespace-nowrap">Cargo</th>
+                            <th class="px-3 py-3 font-semibold whitespace-nowrap">Departamento</th>
+                            <th class="px-3 py-3 font-semibold whitespace-nowrap">Origen</th>
+                            <th class="px-3 py-3 font-semibold whitespace-nowrap">Estado</th>
+                            <th class="px-3 py-3 font-semibold whitespace-nowrap">Acciones</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -191,22 +208,24 @@
                         <tr class="hover:bg-gray-50 contract-row transition-colors duration-150"
                             data-status="{{ contract.status }}"
                             data-search="{{ contract.provider.full_name | lower }} {{ contract.provider.rut | lower }} {{ contract.contract_number | lower }} {{ contract.position_title | lower }} {{ contract.department.code | lower }} {{ contract.department.name | lower }}">
-                            <td class="px-4 py-3.5 font-semibold text-[#0F172A] whitespace-nowrap">{{ contract.contract_number }}</td>
-                            <td class="px-4 py-3.5">
+                            <td class="px-3 py-3.5 font-semibold text-[#0F172A] break-words">{{ contract.contract_number }}</td>
+                            <td class="px-3 py-3.5">
                                 <div class="flex items-center gap-2">
                                     <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 inline-flex items-center justify-center text-[10px] font-bold flex-shrink-0">{{ (words[0][:1] if words else '') ~ (words[1][:1] if words|length > 1 else '') }}</span>
-                                    <span class="leading-tight">{{ contract.provider.full_name }}</span>
+                                    <span class="leading-tight break-words min-w-0">{{ contract.provider.full_name }}</span>
                                 </div>
                             </td>
-                            <td class="px-4 py-3.5">{{ contract.position_title }}</td>
-                            <td class="px-4 py-3.5">
-                                <span class="text-[11px] font-mono text-gray-600 bg-gray-50 px-2 py-0.5 rounded-full">{{ contract.department.code }}</span>
-                                <span class="text-[11px] text-gray-400 ml-1 hidden xl:inline">{{ contract.department.name }}</span>
+                            <td class="px-3 py-3.5 break-words">{{ contract.position_title }}</td>
+                            <td class="px-3 py-3.5">
+                                <span class="text-[11px] font-mono text-gray-600 bg-gray-50 px-2 py-0.5 rounded-full whitespace-nowrap">{{ contract.department.code }}</span>
+                                <span class="block text-[11px] text-gray-400 mt-0.5 leading-snug break-words">{{ contract.department.name }}</span>
                             </td>
-                            <td class="px-4 py-3.5"><span class="bg-emerald-100 text-emerald-800 text-[10px] px-2.5 py-0.5 rounded-full font-medium">{{ contract.creation_type }}</span></td>
-                            <td class="px-4 py-3.5">
+                            <td class="px-3 py-3.5">
+                                <span class="inline-block bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-medium leading-snug break-words max-w-full">{{ contract.creation_type }}</span>
+                            </td>
+                            <td class="px-3 py-3.5">
                                 {% set st = contract.status %}
-                                <span class="text-[10px] px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap
+                                <span class="inline-block text-[10px] px-2 py-0.5 rounded-full font-semibold leading-snug
                                     {% if st == 'BORRADOR' %}bg-amber-100 text-amber-800
                                     {% elif st in ('CREADO_PARA_FIRMA', 'EN_VISACION', 'EN_FIRMA') %}bg-blue-50 text-blue-800
                                     {% elif st in ('EMITIDO', 'VISADO', 'REGISTRADO', 'SIAPER_PENDIENTE') %}bg-emerald-50 text-emerald-800
@@ -219,8 +238,8 @@
                                     {{ contract.status_label }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3.5">
-                                <div class="flex items-center gap-2.5 whitespace-nowrap">
+                            <td class="px-3 py-3.5">
+                                <div class="flex flex-col items-start gap-1">
                                     <a href="{{ url_for('contract_builder.detail', contract_id=contract.id) }}" class="text-[#2563eb] hover:underline font-semibold text-[11px]">
                                         Ver Detalle
                                     </a>
@@ -247,45 +266,16 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-
-        <!-- Columna derecha: indicadores y gráficos -->
-        <div class="space-y-6">
-            <!-- Indicadores -->
-            <div class="grid grid-cols-2 gap-4">
-                <div class="card-soft p-5 rounded-xl">
-                    <h3 class="text-[11px] uppercase text-gray-400 font-bold tracking-widest">Contratos Registrados</h3>
-                    <p class="text-4xl font-extrabold text-[#0F172A] mt-2 tracking-tight">{{ total_contracts }}</p>
-                    {% if selected_dept %}
-                    <p class="text-[11px] text-gray-400 mt-1">Filtrados por departamento</p>
-                    {% endif %}
+            <!-- Paginador de tabla -->
+            <div class="px-5 py-3 border-t border-slate-100 bg-gray-50 flex items-center justify-between gap-3 text-xs text-gray-600">
+                <span id="page_info">Página 1 de 1</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="prev_page" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition" disabled>Anterior</button>
+                    <button type="button" id="next_page" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition" disabled>Siguiente</button>
                 </div>
-                <div class="card-soft p-5 rounded-xl">
-                    <h3 class="text-[11px] uppercase text-gray-400 font-bold tracking-widest">Prestadores de Servicio</h3>
-                    <p class="text-4xl font-extrabold text-[#0F172A] mt-2 tracking-tight">{{ total_providers }}</p>
-                </div>
-            </div>
-
-            <!-- Gráfico: Distribución por Estado -->
-            <div class="card-soft rounded-xl p-5">
-                <h3 class="text-sm font-bold text-[#0F172A] mb-4">Distribución por Estado</h3>
-                <div class="relative h-48"><canvas id="chartStatus"></canvas></div>
-            </div>
-
-            <!-- Gráfico: Contratos por Departamento -->
-            <div class="card-soft rounded-xl p-5">
-                <h3 class="text-sm font-bold text-[#0F172A] mb-4">Contratos por Departamento</h3>
-                <div class="relative h-48"><canvas id="chartDept"></canvas></div>
-            </div>
-
-            <!-- Gráfico: Duración Promedio -->
-            <div class="card-soft rounded-xl p-5">
-                <h3 class="text-sm font-bold text-[#0F172A] mb-4">Duración Promedio (Meses)</h3>
-                <div class="relative h-48"><canvas id="chartDur"></canvas></div>
             </div>
         </div>
 
-    </div>
 </div>
 
 {% block scripts %}
@@ -312,10 +302,11 @@ function filterByDepartment(deptId) {
 (function() {
     const filterInput = document.getElementById('table_filter_input');
     const statusSelect = document.getElementById('status_filter_select');
-    const rows = document.querySelectorAll('.contract-row');
+    const rows = Array.prototype.slice.call(document.querySelectorAll('.contract-row'));
     const tbody = document.querySelector('#contracts_table tbody');
+    const PAGE_SIZE = 8;
+    let currentPage = 1;
 
-    // Crear fila de "sin resultados" si no existe
     var noResults = document.getElementById('no_results_row');
     if (!noResults) {
         noResults = document.createElement('tr');
@@ -325,32 +316,50 @@ function filterByDepartment(deptId) {
         tbody.appendChild(noResults);
     }
 
-    function applyFilters() {
+    const pageInfo = document.getElementById('page_info');
+    const prevBtn = document.getElementById('prev_page');
+    const nextBtn = document.getElementById('next_page');
+
+    function filteredRows() {
         const query = (filterInput.value || '').trim().toLowerCase();
         const status = statusSelect ? statusSelect.value : '';
-        var visibleCount = 0;
-
-        rows.forEach(function(row) {
+        return rows.filter(function(row) {
             var searchData = row.getAttribute('data-search') || '';
             var rowStatus = row.getAttribute('data-status') || '';
             var matchesText = (query === '' || searchData.indexOf(query) !== -1);
             var matchesStatus = (status === '' || rowStatus === status);
-
-            if (matchesText && matchesStatus) {
-                row.style.display = '';
-                visibleCount++;
-            } else {
-                row.style.display = 'none';
-            }
+            return matchesText && matchesStatus;
         });
-
-        noResults.style.display = (visibleCount === 0 && rows.length > 0) ? '' : 'none';
     }
+
+    function render() {
+        const filtered = filteredRows();
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const end = start + PAGE_SIZE;
+        const pageRows = filtered.slice(start, end);
+
+        rows.forEach(function(row) { row.style.display = 'none'; });
+        pageRows.forEach(function(row) { row.style.display = ''; });
+
+        noResults.style.display = (filtered.length === 0 && rows.length > 0) ? '' : 'none';
+
+        if (pageInfo) pageInfo.textContent = 'Página ' + currentPage + ' de ' + totalPages + ' · ' + filtered.length + ' resultado(s)';
+        if (prevBtn) prevBtn.disabled = (currentPage <= 1);
+        if (nextBtn) nextBtn.disabled = (currentPage >= totalPages);
+    }
+
+    function applyFilters() { currentPage = 1; render(); }
 
     filterInput.addEventListener('input', applyFilters);
-    if (statusSelect) {
-        statusSelect.addEventListener('change', applyFilters);
-    }
+    if (statusSelect) statusSelect.addEventListener('change', applyFilters);
+    if (prevBtn) prevBtn.addEventListener('click', function() { if (currentPage > 1) { currentPage--; render(); } });
+    if (nextBtn) nextBtn.addEventListener('click', function() { currentPage++; render(); });
+
+    render();
 })();
 
 (function() {
