@@ -1,2 +1,5 @@
 [phases.setup]
 nixPkgs = ["libglvnd", "glib", "xorg.libX11", "xorg.libXext", "xorg.libSM"]
+
+[variables]
+FLASK_ENV = "production"

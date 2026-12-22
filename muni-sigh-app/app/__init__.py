@@ -1,6 +1,7 @@
 # app/__init__.py
 import os
-from flask import Flask, g
+import time
+from flask import Flask, g, request, abort
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
@@ -14,6 +15,34 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
     CSRFProtect(app)
+
+    # ── FASE 9: headers de seguridad ────────────────────────────────────────
+    @app.after_request
+    def _security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.headers.setdefault('X-XSS-Protection', '0')
+        return response
+
+    # ── FASE 9: rate limiting global simple (desactivado en tests) ──────────
+    _GLOBAL_RATE = {}
+
+    @app.before_request
+    def _global_rate_limit():
+        if app.config.get('TESTING'):
+            return
+        if request.path.startswith('/static'):
+            return
+        ip = request.remote_addr or 'unknown'
+        now = time.time()
+        window = 60.0
+        max_hits = 240
+        hits = [t for t in _GLOBAL_RATE.get(ip, []) if t > now - window]
+        if len(hits) >= max_hits:
+            abort(429)
+        hits.append(now)
+        _GLOBAL_RATE[ip] = hits
 
     # Crear carpeta de subidas de PDFs si no existe
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -54,6 +83,33 @@ def create_app(config_class=Config):
         g.municipio_unidad = app.config.get('MUNICIPALITY_UNIT_NAME', '')
         g.mayor_name = app.config.get('MAYOR_NAME', '')
         g.mayor_rut = app.config.get('MAYOR_RUT', '')
+
+        # FASE 6: config institucional desde BD (Municipality) si existe.
+        try:
+            from app.models.tenant import Municipality
+            muni = Municipality.query.first()
+            if muni:
+                g.muni = muni
+                if muni.name:
+                    g.municipio_nombre = muni.name
+                if muni.address:
+                    g.municipio_direccion = muni.address
+                if muni.region:
+                    g.municipio_region = muni.region
+                if muni.phone:
+                    g.municipio_telefono = muni.phone
+                if muni.email:
+                    g.municipio_email = muni.email
+                if muni.mayor_name:
+                    g.mayor_name = muni.mayor_name
+                if muni.mayor_rut:
+                    g.mayor_rut = muni.mayor_rut
+                g.municipality_profile = muni.document_profile or 'ESTANDAR_CGR'
+                g.signature_policy = muni.signature_policy or app.config.get('SIGNATURE_POLICY', 'AGIL_INTERNA')
+        except Exception:
+            g.muni = None
+            g.municipality_profile = 'ESTANDAR_CGR'
+            g.signature_policy = app.config.get('SIGNATURE_POLICY', 'AGIL_INTERNA')
 
         # Permisos del usuario en sesión (para visibilidad en UI)
         from app.auth.utils import get_current_user

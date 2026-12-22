@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-6">
+  <h1 class="text-xl font-bold mb-4">Subrogaciones</h1>
+  <form method="post" class="bg-white p-4 rounded shadow mb-6 space-y-3">
+    <div class="grid grid-cols-2 gap-3">
+      <select name="absent_user_id" class="border p-2 rounded" required>
+        <option value="">Usuario ausente</option>
+        {% for u in users %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.role }})</option>{% endfor %}
+      </select>
+      <select name="subrogate_user_id" class="border p-2 rounded" required>
+        <option value="">Usuario subrogante</option>
+        {% for u in users %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.role }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <input type="date" name="start_date" class="border p-2 rounded" required>
+      <input type="date" name="end_date" class="border p-2 rounded" required>
+    </div>
+    <input type="text" name="decree_reference" placeholder="Decreto de subrogancia" class="border p-2 rounded w-full">
+    <textarea name="justification" placeholder="Justificación obligatoria" class="border p-2 rounded w-full" required></textarea>
+    <button class="bg-blue-600 text-white px-4 py-2 rounded">Registrar</button>
+  </form>
+  <table class="w-full text-sm bg-white rounded shadow">
+    <thead><tr class="bg-gray-100"><th>Ausente</th><th>Subrogante</th><th>Desde</th><th>Hasta</th><th>Decreto</th></tr></thead>
+    <tbody>
+    {% for s in items %}
+      <tr class="border-t"><td>{{ s.absent_user.full_name }}</td><td>{{ s.subrogate_user.full_name }}</td><td>{{ s.start_date }}</td><td>{{ s.end_date }}</td><td>{{ s.decree_reference or '-' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

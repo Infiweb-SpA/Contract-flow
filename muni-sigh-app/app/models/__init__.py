@@ -9,6 +9,7 @@ from app.models.subrogation import TemporarySubrogation
 from app.models.tenant import Municipality
 from app.models.clause import ClauseTemplate
 from app.models.siaper import SiaperRegistration
+from app.models.distribution import ContractDistribution
 from app.models.contract import Contract, ContractFunction, ContractSignature
 from app.models.audit import AuditLog
 from app.models.decree import DECREE_TYPE_LABELS, ContractDecree, DecreeTemplate
@@ -32,6 +33,7 @@ __all__ = [
     'Municipality',
     'ClauseTemplate',
     'SiaperRegistration',
+    'ContractDistribution',
     'Contract',
     'ContractFunction',
     'ContractSignature',

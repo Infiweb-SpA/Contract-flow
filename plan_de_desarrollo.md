@@ -168,13 +168,13 @@
 #### 2.2 UI Antecedentes
 - [~] Ítem navbar "Antecedentes" junto a "Crear contrato": lista de prestadores con estado de carpeta `express_ok`; faltan semáforo de vencimiento y filtros.
 - [x] Vista de carpeta por prestador: upload por tipo, fechas emisión/vencimiento, verificación RRHH (VERIFICADO/RECHAZADO + observación), preview/descarga.
-- [~] Checklist de completitud en la ficha del contrato (en carpeta; falta en ficha de contrato).
-- [ ] Generador de **DJ de inhabilidades** prellenada (Ley 18.575) desde datos del prestador.
-- [ ] Alertas de vencimiento de certificados.
+- [x] Checklist de completitud en la ficha del contrato (documentos del prestador vinculados).
+- [x] Generador de **DJ de inhabilidades** prellenada (Ley 18.575) desde datos del prestador.
+- [x] Alertas de vencimiento de certificados.
 
 #### 2.3 Contratación express
 - [~] Mantener modal quick-add (RUT, nombre, **email obligatorio para OTP**, profesión) — modal existente; falta marcar email obligatorio.
-- [ ] Flag `carpeta_pendiente` en contrato/prestador + banner de documentos faltantes en detail.
+- [x] Flag `carpeta_pendiente` en contrato/prestador + banner de documentos faltantes en detail.
 - [x] **Gate:** `sign-secretary` bloqueado si el kit mínimo no está VERIFICADO; mensaje claro de qué falta.
 - [ ] Resto de documentos adjuntables después, con alertas de plazo configurable.
 - [~] Auditoría `PROVIDER_DOC_UPLOADED/VERIFIED/REJECTED`, `EXPRESS_FOLDER_PENDING` — uploaded/verified/rejected implementados; falta `EXPRESS_FOLDER_PENDING`.
@@ -226,7 +226,7 @@
 #### 4.1 Requerimiento
 - [x] Modelo `Requerimiento`: `department_id`, `solicitado_por`, `cometido`, `perfil_requerido`, `plazo`, `monto_estimado`, `justificacion`, `estado` (SOLICITADO/AUTORIZADO/RECHAZADO), `autorizado_por`, `fecha_autorizacion`, referencia a decreto de delegación.
 - [x] UI: JEFE_DEPTO crea la solicitud; Alcalde/Administrador Municipal autoriza (delegación configurable). (implementado en /expediente)
-- [~] El contrato nace vinculado a un requerimiento autorizado (o express con justificación). (campo requerimiento_id agregado; selector opcional en create)
+- [x] El contrato nace vinculado a un requerimiento autorizado (o express con justificación). (requerimiento_id en create/edit con validación de estado AUTORIZADO)
 
 #### 4.2 CDP pasivo *(reubica ex FASE 5.4 — módulo presupuestario pasivo)*
 - [x] Modelo `BudgetCertificate`: `folio`, `emitido_por_unidad`, `fecha`, `monto`, `budget_account`/`subtitulo`/`item`, `programa`, `pdf_path`, `atestacion_10pct`, `estado`, vínculo a requerimiento/contrato.
@@ -240,7 +240,7 @@
 - [x] Vista de **expediente unificado**: contrato + requerimiento + CDP + carpeta + visaciones + firmas + SIAPER.
 
 #### 4.4 Renovación
-- [ ] La clonación existente revalida CDP vigente y vencimientos de antecedentes; nuevo correlativo.
+- [x] La clonación existente revalida CDP vigente y vencimientos de antecedentes; nuevo correlativo.
 
 **Criterios de aceptación:** requerimiento autorizado y CDP adjunto son prerequisitos del expediente estándar; máquina de estados completa y auditada; renovación revalida antecedentes.
 
@@ -257,20 +257,20 @@
 #### 5.1 Motor de visaciones
 - [x] Modelo `VisacionStage`: etapas funcionales (RRHH/FINANZAS/JURIDICA/CONTROL), orden, activa, mapeo a department/usuarios del tenant. **Configurable por datos**, flujo legal como default.
 - [x] Modelo `Visacion`: `contract_id`, `stage`, `user_id`, `accion` (VISAR/OBSERVAR/RECHAZAR), `observaciones`, `timestamp`.
-- [~] Circuito: borrador completo → `EN_VISACION` recorre etapas activas; observación devuelve al originador; rechazo termina. Hay acciones en `/expediente`, pero **sin orden real entre etapas** ni permisos por etapa (auditoría 2026-12-02).
+- [x] Circuito: borrador completo → `EN_VISACION` recorre etapas activas en orden; observación devuelve al originador; rechazo termina. Orden real entre etapas enforced en servidor.
 - [ ] Cada etapa usa los permisos de sección de FASE 1 + acción de visado.
 
 #### 5.2 Carril de Control Interno *(reubica ex FASE 5.3)*
-- [ ] Estado `REPARADO` / `REPRESENTADO_POR_CONTROL`; Control adjunta reparos escritos; la unidad técnica sube decreto/antecedentes subsanatorios; re-visación.
+- [x] Estado `REPARADO` / `REPRESENTADO_POR_CONTROL`; Control adjunta reparos escritos; la unidad técnica sube decreto/antecedentes subsanatorios; re-visación.
 
 #### 5.3 Subrogaciones *(reubica ex FASE 5.1)*
 - [x] `temporary_subrogations`: `absent_user_id`, `subrogate_user_id`, `start_date`, `end_date`, `decree_reference`.
-- [ ] UI en perfil para programar delegaciones; **reasignación extraordinaria por RRHH** con justificación obligatoria en `AuditLog`.
+- [x] UI en perfil para programar delegaciones; **reasignación extraordinaria por RRHH** con justificación obligatoria en `AuditLog`.
 - [ ] Firma del subrogante: OTP propio + metadato de subrogancia + decreto de subrogancia en VISTOS.
 
 #### 5.4 Alertas de estancamiento *(reubica ex FASE 5.2)*
-- [ ] Job periódico (cron/APScheduler) que detecta expedientes >5 días en una etapa → correo de escalamiento al superior/Administrador.
-- [ ] Semáforo "días en etapa" en Ctrl+K y dashboard (verde <2, amarillo 3–5, rojo >5).
+- [x] Job periódico (cron/APScheduler) que detecta expedientes >5 días en una etapa → correo de escalamiento al superior/Administrador.
+- [x] Semáforo "días en etapa" en Ctrl+K y dashboard (verde <2, amarillo 3–5, rojo >5).
 
 **Criterios de aceptación:** circuito configurable por muni; observaciones/reparos con subsanación; subrogaciones con decreto y OTP; alertas despachadas.
 
@@ -314,10 +314,10 @@
 **Objetivo:** cubrir la etapa 6 del flujo legal (obligación ya citada en los VISTOS). 100% estándar nacional.
 
 - [x] `SiaperRegistration`: `contract_id`, `fecha_emision_decreto`, `plazo_limite` (**15 días hábiles** con feriados Chile), `estado` (PENDIENTE/ENVIADO/REGISTRADO/OBSERVADO), `responsable_user_id`, `folio_registro`, `comprobante_path`. (modelo base)
-- [ ] El reloj arranca en `EMITIDO` (FASE 1); alertas día ~10 y vencido → escalamiento.
-- [ ] Paquete de exportación: decreto + contrato firmados (+ índice de antecedentes) en ZIP/PDF para subida manual a SIAPER (**no hay API pública de CGR**).
+- [x] El reloj arranca en `EMITIDO` (FASE 1); alertas día ~10 y vencido → escalamiento.
+- [x] Paquete de exportación: decreto + contrato firmados (+ índice de antecedentes) en ZIP/PDF para subida manual a SIAPER (**no hay API pública de CGR**).
 - [ ] Distribución configurable por tenant (interesado, alcaldía, finanzas, control, oficina de partes, personal) con registro de entrega/recepción; habilitación hacia Finanzas/SMC.
-- [ ] KPIs: % registrados en plazo, pendientes, vencidos.
+- [x] KPIs: % registrados en plazo, pendientes, vencidos.
 - [ ] **Opción SIAPER-lite:** tracking + plazo sobre `decline_date` manual, adelantable tras FASE 3 como gancho comercial.
 
 **Criterios de aceptación:** plazo de 15 días hábiles calculado y alertado; paquete exportable; distribución registrada; KPI visible.

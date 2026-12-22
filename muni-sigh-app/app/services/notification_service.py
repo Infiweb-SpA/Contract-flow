@@ -19,6 +19,8 @@ NOTIFICATION_EVENTS = [
     ('WRITE_DENIED', 'Escritura denegada por permisos de sección', 'Contratos'),
     ('DECREE_ISSUED', 'Decreto numerado y emitido', 'Contratos'),
     ('SIGNATURE_SECRETARY', 'Firma del Secretario Municipal', 'Contratos'),
+    ('SIGNATURE_OTP_INVALID', 'OTP de firma inválido', 'Contratos'),
+    ('PROVIDER_EMAIL_MISSING', 'Prestador sin correo para OTP', 'Prestadores'),
     ('DOCUMENT_DOWNLOADED', 'Documento descargado (PDF)', 'Contratos'),
     ('DOCUMENT_PRINTED', 'Documento impreso', 'Contratos'),
     ('DOCUMENT_SIGNED', 'Documento firmado (rúbrica)', 'Contratos'),

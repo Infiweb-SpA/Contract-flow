@@ -77,6 +77,20 @@ def request_otp(email, purpose, entity_type=None, entity_id=None,
     except RuntimeError:
         pass
 
+    # Rate limiting persistente por email+propósito (sobrevive reinicios).
+    try:
+        from datetime import timedelta
+        window_start = datetime.utcnow() - timedelta(seconds=_RATE_WINDOW)
+        recent = VerificationCode.query.filter(
+            VerificationCode.email == email,
+            VerificationCode.purpose == purpose,
+            VerificationCode.created_at >= window_start,
+        ).count()
+        if recent >= _RATE_MAX:
+            return None, None
+    except Exception:
+        pass
+
     key = (ip or 'unknown', purpose, entity_type, entity_id)
     if not _rate_limit_ok(key):
         return None, None

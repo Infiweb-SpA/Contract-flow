@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Declaración Jurada de Inhabilidades</title>
+<style>
+ body { font-family: "Times New Roman", serif; font-size: 12pt; margin: 2cm; line-height: 1.5; }
+ h1 { text-align: center; font-size: 14pt; text-transform: uppercase; }
+ .firma { margin-top: 3cm; text-align: center; }
+ .nota { font-size: 10pt; color: #555; margin-top: 2cm; }
+</style>
+</head>
+<body>
+<h1>Declaración Jurada de Inhabilidades e Incompatibilidades</h1>
+<p>Ley N° 18.575</p>
+<p>Yo, <strong>{{ provider.full_name }}</strong>, RUT <strong>{{ provider.rut }}</strong>, declaro bajo juramento que no me encuentro afecto a ninguna de las inhabilidades e incompatibilidades administrativas contempladas en la Ley N° 18.575 y demás normativa aplicable, ni a prohibiciones para contratar con el Estado.</p>
+<p>Asimismo, declaro que los antecedentes entregados (cédula de identidad, título profesional, certificados) son verídicos y vigentes a la fecha de firma.</p>
+<p>Lugar y fecha: ____________________, {{ fecha }}.</p>
+<div class="firma">
+ <p>_______________________________</p>
+ <p>{{ provider.full_name }}</p>
+ <p>RUT: {{ provider.rut }}</p>
+</div>
+<p class="nota">Documento generado automáticamente por el sistema SIGH-MUNI. El prestador debe firmar y adjuntar el documento escaneado en la carpeta de antecedentes.</p>
+</body>
+</html>

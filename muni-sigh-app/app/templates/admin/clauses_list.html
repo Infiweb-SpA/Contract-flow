@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Cláusulas / Plantillas{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-gray-800">Cláusulas y plantillas (FASE 7)</h1>
+  <form method="POST" class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-2 gap-3">
+    <input name="code" placeholder="Código" required class="border rounded px-3 py-2 text-sm">
+    <input name="title" placeholder="Título" required class="border rounded px-3 py-2 text-sm">
+    <select name="profile" class="border rounded px-3 py-2 text-sm">
+      <option value="ESTANDAR_CGR">ESTANDAR_CGR</option>
+      <option value="CUNCO">CUNCO</option>
+    </select>
+    <input name="clause_order" type="number" placeholder="Orden" class="border rounded px-3 py-2 text-sm">
+    <textarea name="body" placeholder="Cuerpo de la cláusula" required class="border rounded px-3 py-2 text-sm md:col-span-2" rows="4"></textarea>
+    <button type="submit" class="bg-blue-600 text-white rounded px-4 py-2 text-sm font-semibold md:col-span-2">Crear cláusula</button>
+  </form>
+  <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+    {% if items %}
+    <ul class="text-sm space-y-2">
+      {% for c in items %}
+      <li class="border-b pb-2">
+        <strong>{{ c.code }}</strong> ({{ c.profile }}) — {{ c.title }}
+        <div class="text-gray-500 text-xs">{{ c.body[:120] }}...</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-gray-500">Sin cláusulas registradas.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

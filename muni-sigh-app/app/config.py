@@ -24,8 +24,12 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 class Config:
     # ── Seguridad y Base de Datos ──
     _secret = os.environ.get('SECRET_KEY')
-    if not _secret and os.environ.get('FLASK_ENV') == 'production':
-        raise RuntimeError('SECRET_KEY debe estar definida en producción.')
+    _dev_mode = os.environ.get('FLASK_ENV') == 'development' or os.environ.get('APP_ENV') == 'development' or os.environ.get('FLASK_DEBUG') == '1'
+    # Fail-fast: en producción (o cuando no se declara explícitamente modo dev)
+    # SECRET_KEY es obligatoria. Evita el fallback predecible en despliegues
+    # que no fijan FLASK_ENV.
+    if not _secret and not _dev_mode:
+        raise RuntimeError('SECRET_KEY debe estar definida. Defina FLASK_ENV=development solo en desarrollo local.')
     SECRET_KEY = _secret or 'dev-secret-key-contract-flow-2026'
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
         'sqlite:///' + os.path.join(basedir, '..', 'data', 'contract_flow.db')
@@ -96,5 +100,6 @@ class Config:
     REQUIRE_CDP_FOR_VISACION = _env_bool('REQUIRE_CDP_FOR_VISACION', False)
     REQUIRE_CDP_FOR_EMISSION = _env_bool('REQUIRE_CDP_FOR_EMISSION', False)
     REQUIRE_CDP_FOR_ADVANCE = _env_bool('REQUIRE_CDP_FOR_ADVANCE', False)
+    REQUIRE_VISACION_FOR_EMISSION = _env_bool('REQUIRE_VISACION_FOR_EMISSION', False)
     # Porcentaje del saldo disponible bajo el cual se muestra alerta (0 = desactivada).
     BUDGET_LOW_BALANCE_ALERT_PCT = float(os.environ.get('BUDGET_LOW_BALANCE_ALERT_PCT') or 20)

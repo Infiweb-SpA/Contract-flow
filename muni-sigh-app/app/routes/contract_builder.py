@@ -556,12 +556,73 @@ def api_decree_templates():
 # =============================================================================
 # DETALLE DEL CONTRATO
 # =============================================================================
+@contract_builder_bp.route('/<int:contract_id>/renew', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+def renew_contract(contract_id):
+    original = Contract.query.get_or_404(contract_id)
+    # Validar kit mínimo del prestador
+    from app.models.provider import kit_express_ok
+    ok, missing = kit_express_ok(original.provider_id)
+    if not ok:
+        flash('No se puede renovar: kit mínimo de antecedentes no verificado. Faltan: ' + ', '.join(missing), 'danger')
+        return redirect(url_for('contract_builder.detail', contract_id=contract_id))
+    # Validar CDP vigente
+    try:
+        from app.models.budget import BudgetCertificate
+        cdp = BudgetCertificate.query.filter_by(contract_id=original.id).first()
+        if cdp and cdp.expiry_date and cdp.expiry_date < datetime.now().date():
+            flash('El CDP vinculado está vencido. Debe emitir uno nuevo antes de renovar.', 'danger')
+            return redirect(url_for('contract_builder.detail', contract_id=contract_id))
+    except Exception:
+        pass
+    # Vencimientos de antecedentes
+    from app.routes.providers import _folder_status
+    st = _folder_status(original.provider)
+    vencidos = [d for d in st['docs'] if d.status == 'VENCIDO']
+    if vencidos:
+        flash('Advertencia: hay antecedentes vencidos (' + ', '.join(d.doc_type for d in vencidos) + '). Renueva la carpeta.', 'warning')
+    # Clonar
+    new_number = (original.contract_number or 'CT') + '-R' + str((original.id or 0))
+    new_contract = Contract(
+        provider_id=original.provider_id,
+        department_id=original.department_id,
+        requerimiento_id=original.requerimiento_id,
+        creation_type='RENOVADO',
+        contract_number=new_number,
+        position_title=original.position_title,
+        program_name=original.program_name,
+        monthly_amount_gross=original.monthly_amount_gross,
+        total_contract_amount=original.total_contract_amount,
+        start_date=original.start_date,
+        end_date=original.end_date,
+        payment_modality=original.payment_modality,
+        provider_address=original.provider_address,
+        provider_comuna=original.provider_comuna,
+        hours_weekly=original.hours_weekly,
+        total_amount_words=original.total_amount_words,
+        budget_account=original.budget_account,
+        sub_program=original.sub_program,
+        cost_center=original.cost_center,
+        status='BORRADOR',
+    )
+    db.session.add(new_contract)
+    db.session.commit()
+    flash('Contrato renovado con nuevo correlativo. Complete y emita el nuevo decreto.', 'success')
+    return redirect(url_for('contract_builder.edit', contract_id=new_contract.id))
+
+
 @contract_builder_bp.route('/<int:contract_id>')
 @login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE', 'SECRETARIO_MUNICIPAL', 'AUDITOR')
 def detail(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     audit_trail = get_contract_audit_trail(contract_id)
-    return render_template('contracts/detail.html', contract=contract, audit_trail=audit_trail)
+    folder_status = None
+    if contract.provider:
+        from app.routes.providers import _folder_status
+        folder_status = _folder_status(contract.provider)
+    return render_template('contracts/detail.html', contract=contract, audit_trail=audit_trail, folder_status=folder_status)
 
 
 # =============================================================================
@@ -675,6 +736,19 @@ def edit(contract_id):
                 # total_amount_words ya se asigna condicionadamente arriba
             # ── Firmas libres eliminadas (FASE 1.4) ──
             # (se conservan las firmas existentes; no se sobrescriben desde el formulario)
+
+            # Vinculación a requerimiento autorizado (FASE 4)
+            req_raw = request.form.get('requerimiento_id')
+            if req_raw is not None:
+                if req_raw == '':
+                    contract.requerimiento_id = None
+                elif str(req_raw).isdigit():
+                    from app.models.requerimiento import Requerimiento
+                    _req = Requerimiento.query.get(int(req_raw))
+                    if not _req or _req.estado != 'AUTORIZADO':
+                        flash('El requerimiento seleccionado no existe o no está autorizado.', 'danger')
+                        raise ValueError('requerimiento')
+                    contract.requerimiento_id = int(req_raw)
 
             current_user = get_current_user()
             contract.last_modified_by_user_id = current_user.id if current_user else None
@@ -973,7 +1047,7 @@ def sign_contract(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/sign-mayor', methods=['POST'])
 @login_required
-@role_required('ALCALDE', 'SUPERADMIN')
+@role_required('ALCALDE')
 def sign_mayor(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json(silent=True) or {}
@@ -1076,7 +1150,7 @@ def sign_mayor(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/sign-provider', methods=['POST'])
 @login_required
-@role_required('ADMIN_RRHH', 'SUPERADMIN')
+@role_required('ADMIN_RRHH')
 def sign_provider(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json(silent=True) or {}
@@ -1174,7 +1248,7 @@ def sign_provider(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/sign-secretary', methods=['POST'])
 @login_required
-@role_required('SECRETARIO_MUNICIPAL', 'SUPERADMIN')
+@role_required('SECRETARIO_MUNICIPAL')
 def sign_secretary(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json(silent=True) or {}
@@ -1210,6 +1284,14 @@ def sign_secretary(contract_id):
         if not contract_has_cdp(contract):
             return jsonify({'success': False, 'message': 'Se requiere un CDP registrado para emitir el decreto.'}), 400
 
+    # Gate visación (configurable): sin visación completa no se emite el decreto.
+    try:
+        if current_app.config.get('REQUIRE_VISACION_FOR_EMISSION'):
+            if contract.status not in ('VISADO', 'EN_FIRMA', 'FIRMADO'):
+                return jsonify({'success': False, 'message': 'Se requiere la visación completa del contrato para emitir el decreto.'}), 400
+    except Exception:
+        pass
+
     if not signature:
         return jsonify({'success': False, 'message': 'Por favor ingresar firma.'}), 400
     if not request_uuid or not otp_code:
@@ -1228,7 +1310,7 @@ def sign_secretary(contract_id):
     decline_date_str = (data.get('decline_date') or '').strip()
     if not decline_number:
         year = datetime.now().year
-        count = Contract.query.filter(Contract.decline_number.isnot(None)).count() + 1
+        count = Contract.query.filter(Contract.decline_number.like(f'DEC-{year}-%')).count() + 1
         decline_number = f'DEC-{year}-{count:04d}'
     if decline_date_str:
         try:
@@ -1430,6 +1512,11 @@ def change_status(contract_id):
         if not contract_has_cdp(contract):
             flash('Se requiere un CDP registrado para avanzar a este estado.', 'danger')
             return redirect(url_for('contract_builder.detail', contract_id=contract.id))
+
+    # P0: no se puede avanzar a estados posteriores sin decreto emitido (decline_number).
+    if new_status in ('INGRESADO', 'EN_EJECUCION', 'EMITIDO', 'REGISTRADO', 'SIAPER_PENDIENTE') and not (contract.decline_number or '').strip():
+        flash('Se requiere el decreto emitido (número de decreto) para avanzar a este estado.', 'danger')
+        return redirect(url_for('contract_builder.detail', contract_id=contract.id))
 
     if new_status in allowed:
         if new_status == 'TERMINADO_ANTICIPADO':

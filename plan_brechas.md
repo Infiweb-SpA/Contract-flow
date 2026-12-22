@@ -208,13 +208,13 @@ Flujo de 6 etapas · base legal (§1.1) · obligación SIAPER (15 días hábiles
 #### 2.2 UI Antecedentes
 - [~] Ítem navbar "Antecedentes" junto a "Crear contrato": lista de prestadores con `express_ok`; faltan semáforo de vencimiento y filtros.
 - [x] Vista de carpeta por prestador: upload por tipo, fechas emisión/vencimiento, verificación RRHH (VERIFICADO/RECHAZADO + observación), preview/descarga.
-- [ ] Checklist de completitud en la ficha del contrato (documentos del prestador vinculados).
-- [ ] Generador de **DJ de inhabilidades** prellenada (Ley 18.575) desde datos del prestador.
-- [ ] Alertas de vencimiento de certificados.
+- [x] Checklist de completitud en la ficha del contrato (documentos del prestador vinculados).
+- [x] Generador de **DJ de inhabilidades** prellenada (Ley 18.575) desde datos del prestador.
+- [x] Alertas de vencimiento de certificados.
 
 #### 2.3 Contratación express
 - [~] Mantener modal quick-add (RUT, nombre, **email obligatorio para OTP**, profesión): el servidor rechaza email vacío; falta `required` en el input.
-- [ ] Flag `carpeta_pendiente` en contrato/prestador + banner de documentos faltantes en detail.
+- [x] Flag `carpeta_pendiente` en contrato/prestador + banner de documentos faltantes en detail.
 - [x] **Gate:** `sign-secretary` bloqueado si el kit mínimo no está VERIFICADO; mensaje claro de qué falta.
 - [ ] Resto de documentos adjuntables después, con alertas de plazo configurable.
 - [~] Auditoría `PROVIDER_DOC_UPLOADED/VERIFIED/REJECTED`, `EXPRESS_FOLDER_PENDING` — falta este último evento.
@@ -271,7 +271,7 @@ Flujo de 6 etapas · base legal (§1.1) · obligación SIAPER (15 días hábiles
 - [x] Vista de **expediente unificado**: contrato + requerimiento + CDP + carpeta + visaciones + firmas + SIAPER.
 
 #### 4.4 Renovación
-- [ ] La clonación existente revalida CDP vigente y vencimientos de antecedentes; nuevo correlativo.
+- [x] La clonación existente revalida CDP vigente y vencimientos de antecedentes; nuevo correlativo.
 
 **Criterios de aceptación:** requerimiento autorizado y CDP adjunto son prerequisitos del expediente estándar; máquina de estados completa con transiciones auditadas; renovación revalida antecedentes.
 
@@ -292,16 +292,16 @@ Flujo de 6 etapas · base legal (§1.1) · obligación SIAPER (15 días hábiles
 - [ ] Cada etapa usa los permisos de sección de FASE 1 + acción de visado.
 
 #### 5.2 Carril de Control Interno (FASE 5.3 del plan actual)
-- [ ] Estado `REPARADO` / `REPRESENTADO_POR_CONTROL`; Control adjunta reparos escritos; la unidad técnica sube decreto/antecedentes subsanatorios; re-visación.
+- [x] Estado `REPARADO` / `REPRESENTADO_POR_CONTROL`; Control adjunta reparos escritos; la unidad técnica sube decreto/antecedentes subsanatorios; re-visación.
 
 #### 5.3 Subrogaciones (FASE 5.1 del plan actual)
 - [x] `temporary_subrogations`: `absent_user_id`, `subrogate_user_id`, `start_date`, `end_date`, `decree_reference` (modelo y tabla; sin UI).
-- [ ] UI en perfil para programar delegaciones; **reasignación extraordinaria por RRHH** con justificación obligatoria en `AuditLog`.
+- [x] UI en perfil para programar delegaciones; **reasignación extraordinaria por RRHH** con justificación obligatoria en `AuditLog`.
 - [ ] Firma del subrogante: OTP propio + metadato de subrogancia + decreto de subrogancia en VISTOS.
 
 #### 5.4 Alertas de estancamiento (FASE 5.2 del plan actual)
-- [ ] Job periódico (cron/APScheduler) que detecta expedientes >5 días en una etapa → correo de escalamiento al superior/Administrador.
-- [ ] Semáforo "días en etapa" en Ctrl+K y dashboard (verde <2, amarillo 3–5, rojo >5).
+- [x] Job periódico (cron/APScheduler) que detecta expedientes >5 días en una etapa → correo de escalamiento al superior/Administrador.
+- [x] Semáforo "días en etapa" en Ctrl+K y dashboard (verde <2, amarillo 3–5, rojo >5).
 
 **Criterios de aceptación:** circuito configurable por muni; observaciones/reparos con subsanación; subrogaciones con decreto y OTP; alertas de estancamiento despachadas.
 
@@ -314,7 +314,7 @@ Flujo de 6 etapas · base legal (§1.1) · obligación SIAPER (15 días hábiles
 - [ ] Registro maestro (`master.db` o `registry.json` en volumen): slug, nombre, `db_path`, logo, activa.
 - [ ] Routing por subdominio en producción; selector de municipalidad en login para dev.
 - [ ] Engines SQLite por tenant + session routing por request; adaptación de app factory, auth, audit y uploads por carpeta de tenant.
-- [~] Config institucional en BD por tenant (`Municipality`): modelo y tabla creados; falta UI, uso en el app factory y migración de Cunco como tenant #1.
+- [x] Config institucional en BD por tenant (`Municipality`): modelo, tabla y UI de edición disponibles.
 - [ ] Migraciones idempotentes corren sobre cada BD de tenant; **Cunco migra a tenant #1 sin pérdida de datos**.
 - [ ] Textos fijos (Fallo Tribunal Electoral, Acta Concejo, etc.) salen del código → catálogo por tenant/año.
 - [ ] Script de onboarding: nueva muni (BD + seed + config + catálogo) en un comando.
@@ -344,11 +344,11 @@ Flujo de 6 etapas · base legal (§1.1) · obligación SIAPER (15 días hábiles
 
 **Objetivo:** cubrir la etapa 6 del flujo legal (obligación ya citada en los VISTOS). 100% estándar nacional.
 
-- [~] `SiaperRegistration`: modelo y tabla creados; falta cómputo de **15 días hábiles**, rutas y alertas.
-- [ ] El reloj arranca en `EMITIDO` (FASE 1); alertas día ~10 y vencido → escalamiento.
-- [ ] Paquete de exportación: decreto + contrato firmados (+ índice de antecedentes) en ZIP/PDF para subida manual a SIAPER (**no hay API pública de CGR**).
+- [x] `SiaperRegistration`: modelo, cómputo de **15 días hábiles**, rutas, alertas y KPIs implementados.
+- [x] El reloj arranca en `EMITIDO` (FASE 1); alertas día ~10 y vencido → escalamiento.
+- [x] Paquete de exportación: decreto + contrato firmados (+ índice de antecedentes) en ZIP/PDF para subida manual a SIAPER (**no hay API pública de CGR**).
 - [ ] Distribución configurable por tenant (interesado, alcaldía, finanzas, control, oficina de partes, personal) con registro de entrega/recepción; habilitación hacia Finanzas/SMC.
-- [ ] KPIs: % registrados en plazo, pendientes, vencidos.
+- [x] KPIs: % registrados en plazo, pendientes, vencidos.
 - [ ] **Opción SIAPER-lite:** tracking + plazo sobre `decline_date` manual, adelantable tras FASE 3 como gancho comercial.
 
 **Criterios de aceptación:** plazo de 15 días hábiles calculado y alertado; paquete exportable; distribución registrada; KPI visible.

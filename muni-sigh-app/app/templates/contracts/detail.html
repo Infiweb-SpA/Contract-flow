@@ -54,6 +54,14 @@
                class="inline-flex items-center px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-lg shadow transition">
                 Visacion
             </a>
+            <a href="{{ url_for('expediente.expediente_unificado', contract_id=contract.id) }}"
+               class="inline-flex items-center px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-lg shadow transition">
+                Expediente unificado
+            </a>
+            <a href="{{ url_for('expediente.distribucion_detail', contract_id=contract.id) }}"
+               class="inline-flex items-center px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-lg shadow transition">
+                Distribución
+            </a>
             {% endif %}
             {% if 'edit_contract' in g.user_perms %}
             <a href="{{ url_for('contract_builder.edit', contract_id=contract.id) }}"
@@ -292,6 +300,39 @@
                     {% endif %}
                 </div>
             </div>
+
+            <!-- Banner carpeta pendiente -->
+            {% if folder_status and not folder_status.express_ok %}
+            <div class="bg-amber-50 border border-amber-300 text-amber-800 p-3 rounded-lg text-sm">
+                <strong>Carpeta de antecedentes incompleta.</strong> Faltan: {{ folder_status.missing if folder_status.missing is defined else '' }}
+                Kit mínimo (Cédula + DJ Inhabilidades + Título) no verificado. No se puede emitir decreto.
+                <a href="{{ url_for('providers.antecedentes_folder', provider_id=contract.provider.id) }}" class="underline font-semibold">Completar carpeta</a>
+            </div>
+            {% endif %}
+
+            <!-- Checklist de documentos del prestador -->
+            {% if folder_status %}
+            <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200">
+                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Antecedentes del Prestador</h3>
+                <ul class="space-y-1 text-sm">
+                {% for dt in (doc_types if doc_types is defined else []) %}
+                {% endfor %}
+                {% for d in folder_status.docs %}
+                    <li class="flex justify-between items-center">
+                        <span>{{ d.doc_type }}</span>
+                        <span class="text-xs px-2 py-0.5 rounded
+                            {% if d.status == 'VERIFICADO' %}bg-green-100 text-green-700
+                            {% elif d.status == 'VENCIDO' %}bg-red-100 text-red-700
+                            {% elif d.status == 'RECHAZADO' %}bg-red-100 text-red-700
+                            {% else %}bg-gray-100 text-gray-600{% endif %}">{{ d.status }}</span>
+                    </li>
+                {% else %}
+                    <li class="text-gray-400 italic">Sin documentos cargados.</li>
+                {% endfor %}
+                </ul>
+                <div class="mt-3 text-xs text-gray-500">Verificados: {{ folder_status.verified }}/{{ folder_status.total }}</div>
+            </div>
+            {% endif %}
 
             <!-- ═══════════════════════════════════════════════════════════ -->
             <!-- RESUMEN DE TRAZABILIDAD (sidebar)                          -->

@@ -38,7 +38,7 @@ La firma **no** está "100% externalizada": el sistema firma con **OTP interno +
 - Requerimiento + CDP pasivo + visaciones (modelos y UI básica).
 - Antecedentes del prestador + gate de kit mínimo en la emisión del decreto.
 - CSRF global + `WRITE_DENIED` + panel de firma por rol + verificación de email.
-- Suite pytest base (66 tests verdes).
+- Suite pytest (72 tests verdes).
 
 ## Stack técnico
 
@@ -86,7 +86,7 @@ Credenciales de desarrollo: ver `muni-sigh-app/CREDENTIALS.md` (usuarios por rol
 
 Tests:
 ```bash
-python -m pytest -q   # 66 passed
+python -m pytest -q   # 72 passed
 ```
 
 Migraciones (BDs ya desplegadas):
@@ -117,15 +117,15 @@ python scripts/upgrade_db.py
 - `AUDITORIA_PLAN_PROMPT.md` — prompt usado para la auditoría.
 - `PLAN_P0_SEGURIDAD.md` — plan P0 de seguridad.
 
-## Riesgos P0 vigentes (no listos para producción)
+## Riesgos P0 (estado tras esta entrega)
 
-1. Correos/OTP: `RESEND_TEST_TO` activo en `.env` de desarrollo; dominio Resend sin verificar; API key expuesta.
-2. `SECRET_KEY` con fallback predecible (fail-fast solo si `FLASK_ENV=production`).
-3. Uploads sensibles servidos sin autenticación desde `/static/uploads`.
-4. Saltos de estado sin base legal (sin decreto emitido, CDP ni visación).
-5. Emisión sin gates legales (kit mínimo solo).
+1. Correos/OTP: `RESEND_TEST_TO` sigue activo en desarrollo; dominio Resend sin verificar; API key expuesta. **Bloqueado por infra (correos institucionales).**
+2. `SECRET_KEY`: fail-fast activo en producción (deploy fija `FLASK_ENV=production`); fallback solo en modo dev explícito.
+3. Uploads sensibles: migrados a `data/uploads` y servidos por `/files/<path>` con autenticación y validación de magic bytes. ✅
+4. Saltos de estado: bloqueados sin decreto emitido; gate CDP y visación configurables. ✅
+5. Emisión: kit mínimo + CDP + visación (configurable) en `sign-secretary`. ✅
 
-Ver `AUDITORIA_RESULTADO.md` §3 y `.opencode/plan/p0_seguridad.md`.
+Ver `AUDITORIA_RESULTADO.md` §3.
 
 ## Licencia
 

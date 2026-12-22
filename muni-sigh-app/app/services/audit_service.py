@@ -149,6 +149,14 @@ def _format_payload(action: str, payload: dict) -> str:
         if payload.get('validation_code'):
             parts.append(f"Código: {payload['validation_code']}")
 
+    elif action == 'SIGNATURE_OTP_INVALID':
+        if payload.get('reason'):
+            parts.append(f"Motivo: {payload['reason']}")
+
+    elif action == 'PROVIDER_EMAIL_MISSING':
+        if payload.get('provider_id'):
+            parts.append(f"Prestador #{payload['provider_id']}")
+
     elif action in ('DOCUMENT_SIGNED', 'CONTRACT_SIGNED'):
         if payload.get('signer_name'):
             parts.append(f"Firmante: {payload['signer_name']}")
@@ -188,6 +196,7 @@ def _status_label(status_code: str) -> str:
         'SIAPER_PENDIENTE': 'SIAPER Pendiente',
         'REGISTRADO': 'Registrado',
         'REPARADO': 'Reparado',
+        'REPRESENTADO_POR_CONTROL': 'Representado por Control',
         'INGRESADO': 'Ingresado',
         'EN_EJECUCION': 'En Ejecución',
         'FINALIZADO': 'Finalizado',

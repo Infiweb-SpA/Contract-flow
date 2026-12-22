@@ -16,11 +16,13 @@ def _folder_status(provider):
     docs = ProviderDocument.query.filter_by(provider_id=provider.id).all()
     by_type = {d.doc_type: d for d in docs}
     verified = [d for d in docs if d.status == 'VERIFICADO']
-    express_ok = all(by_type.get(t) and by_type[t].status == 'VERIFICADO' for t in EXPRESS_KIT)
+    missing = [t for t in EXPRESS_KIT if not (by_type.get(t) and by_type[t].status == 'VERIFICADO')]
+    express_ok = (len(missing) == 0)
     return {
         'total': len(docs),
         'verified': len(verified),
         'express_ok': express_ok,
+        'missing': missing,
         'docs': docs,
         'by_type': by_type,
     }
@@ -188,6 +190,14 @@ def antecedentes_verify(doc_id):
     if notes:
         doc.notes = notes
     db.session.commit()
+    # actualizar flag carpeta_pendiente
+    try:
+        provider = ServiceProvider.query.get(doc.provider_id)
+        st = _folder_status(provider)
+        provider.carpeta_pendiente = 0 if st['express_ok'] else 1
+        db.session.commit()
+    except Exception:
+        pass
 
     from app.services.audit_service import log_action
     log_action('PROVIDER_DOC_VERIFIED' if action == 'VERIFICAR' else 'PROVIDER_DOC_REJECTED',
@@ -213,3 +223,60 @@ def antecedentes_delete(doc_id):
     db.session.commit()
     flash('Documento eliminado.', 'success')
     return redirect(url_for('providers.antecedentes_folder', provider_id=pid))
+
+
+@providers_bp.route('/<int:provider_id>/antecedentes/dj-inhabilidades', methods=['GET'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+def generar_dj_inhabilidades(provider_id):
+    provider = ServiceProvider.query.get_or_404(provider_id)
+    from flask import render_template, make_response
+    from xhtml2pdf import pisa
+    import io
+    from datetime import date
+    html = render_template('providers/dj_inhabilidades.html', provider=provider, fecha=date.today().strftime('%d/%m/%Y'))
+    buf = io.BytesIO()
+    pisa.CreatePDF(html, dest=buf)
+    buf.seek(0)
+    resp = make_response(buf.read())
+    resp.headers['Content-Type'] = 'application/pdf'
+    resp.headers['Content-Disposition'] = f'attachment; filename="DJ_Inhabilidades_{provider.rut}.pdf"'
+    return resp
+
+
+@providers_bp.route('/<int:provider_id>/antecedentes/alertas-vencimiento', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
+def alertas_vencimiento(provider_id):
+    provider = ServiceProvider.query.get_or_404(provider_id)
+    status = _folder_status(provider)
+    vencidos = []
+    proximos = []
+    today = date.today() if False else __import__('datetime').date.today()
+    for d in status['docs']:
+        if d.expiry_date:
+            delta = (d.expiry_date - today).days
+            if delta < 0:
+                vencidos.append(d)
+                if d.status != 'VENCIDO':
+                    d.status = 'VENCIDO'
+            elif delta <= 30:
+                proximos.append(d)
+    db.session.commit()
+    # enviar correo de alerta al admin
+    try:
+        from app.services.email_service import send_email
+        from app.models.user import User
+        admins = User.query.filter(User.role.in_(['ADMIN_RRHH', 'SUPERADMIN']), User.is_active == True).all()
+        for u in admins:
+            if u.email:
+                body = f"Alertas de vencimiento para {provider.full_name} ({provider.rut}):\n"
+                if vencidos:
+                    body += "VENCIDOS: " + ", ".join(d.doc_type for d in vencidos) + "\n"
+                if proximos:
+                    body += "Próximos a vencer (<=30 días): " + ", ".join(d.doc_type for d in proximos) + "\n"
+                send_email(u.email, f"Alerta vencimiento antecedentes - {provider.full_name}", body)
+    except Exception:
+        pass
+    flash(f"Alertas procesadas: {len(vencidos)} vencidos, {len(proximos)} próximos.", 'info')
+    return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))

@@ -88,6 +88,7 @@ class ServiceProvider(db.Model):
     account_number = db.Column(db.String(50), nullable=True)
 
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    carpeta_pendiente = db.Column(db.Integer, nullable=False, default=0)  # 1 si falta kit mínimo verificado
 
     # Relación sincronizada con back_populates hacia Contract
     contracts = db.relationship('Contract', back_populates='provider', lazy=True, cascade="all, delete-orphan")

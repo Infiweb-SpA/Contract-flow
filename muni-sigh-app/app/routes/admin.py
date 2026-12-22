@@ -356,3 +356,75 @@ def create_permission():
         return redirect(url_for('admin.permissions'))
 
     return render_template('admin/create_permission.html')
+
+# =============================================================================
+# CONFIG INSTITUCIONAL (FASE 6)
+# =============================================================================
+from app.models.tenant import Municipality
+
+@admin_bp.route('/municipality', methods=['GET', 'POST'])
+@login_required
+@role_required('SUPERADMIN')
+def municipality_config():
+    muni = Municipality.query.first()
+    if muni is None:
+        muni = Municipality(slug='cunco', name='Ilustre Municipalidad de Cunco')
+        db.session.add(muni)
+        db.session.commit()
+    if request.method == 'POST':
+        muni.name = (request.form.get('name') or '').strip() or muni.name
+        muni.rut = (request.form.get('rut') or '').strip() or None
+        muni.address = (request.form.get('address') or '').strip() or None
+        muni.region = (request.form.get('region') or '').strip() or None
+        muni.phone = (request.form.get('phone') or '').strip() or None
+        muni.email = (request.form.get('email') or '').strip() or None
+        muni.mayor_name = (request.form.get('mayor_name') or '').strip() or None
+        muni.mayor_rut = (request.form.get('mayor_rut') or '').strip() or None
+        muni.secretary_name = (request.form.get('secretary_name') or '').strip() or None
+        muni.secretary_rut = (request.form.get('secretary_rut') or '').strip() or None
+        muni.signature_policy = (request.form.get('signature_policy') or 'AGIL_INTERNA').strip()
+        muni.document_profile = (request.form.get('document_profile') or 'ESTANDAR_CGR').strip()
+        db.session.commit()
+        flash('Configuracion institucional guardada.', 'success')
+        return redirect(url_for('admin.municipality_config'))
+    return render_template('admin/municipality_config.html', muni=muni)
+
+
+# =============================================================================
+# CLÁUSULAS / PLANTILLAS (FASE 7)
+# =============================================================================
+from app.models.clause import ClauseTemplate
+
+@admin_bp.route('/clauses', methods=['GET', 'POST'])
+@login_required
+@role_required('SUPERADMIN', 'ADMIN_RRHH')
+def clauses_list():
+    if request.method == 'POST':
+        try:
+            code = (request.form.get('code') or '').strip()
+            title = (request.form.get('title') or '').strip()
+            body = (request.form.get('body') or '').strip()
+            profile = (request.form.get('profile') or 'ESTANDAR_CGR').strip()
+            order = int(request.form.get('clause_order') or 0)
+            if not code or not title or not body:
+                flash('Código, título y cuerpo son obligatorios.', 'danger')
+                raise ValueError('fields')
+            muni = None
+            try:
+                from app.models.tenant import Municipality
+                muni = Municipality.query.first()
+            except Exception:
+                pass
+            ct = ClauseTemplate(
+                municipality_id=muni.id if muni else None,
+                code=code, title=title, body=body,
+                profile=profile, clause_order=order, is_active=1,
+            )
+            db.session.add(ct)
+            db.session.commit()
+            flash('Cláusula creada.', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error: {e}', 'danger')
+    items = ClauseTemplate.query.order_by(ClauseTemplate.profile, ClauseTemplate.clause_order).all()
+    return render_template('admin/clauses_list.html', items=items)

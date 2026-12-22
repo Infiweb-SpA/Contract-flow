@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto p-6">
+  <h1 class="text-xl font-bold mb-4">Configuración Institucional</h1>
+  <form method="post" class="bg-white p-6 rounded shadow space-y-3">
+    <input name="name" value="{{ muni.name }}" placeholder="Nombre municipalidad" class="border p-2 rounded w-full">
+    <input name="rut" value="{{ muni.rut or '' }}" placeholder="RUT" class="border p-2 rounded w-full">
+    <input name="address" value="{{ muni.address or '' }}" placeholder="Dirección" class="border p-2 rounded w-full">
+    <input name="region" value="{{ muni.region or '' }}" placeholder="Región" class="border p-2 rounded w-full">
+    <input name="phone" value="{{ muni.phone or '' }}" placeholder="Teléfono" class="border p-2 rounded w-full">
+    <input name="email" value="{{ muni.email or '' }}" placeholder="Email" class="border p-2 rounded w-full">
+    <input name="mayor_name" value="{{ muni.mayor_name or '' }}" placeholder="Nombre Alcalde" class="border p-2 rounded w-full">
+    <input name="mayor_rut" value="{{ muni.mayor_rut or '' }}" placeholder="RUT Alcalde" class="border p-2 rounded w-full">
+    <input name="secretary_name" value="{{ muni.secretary_name or '' }}" placeholder="Nombre Secretario" class="border p-2 rounded w-full">
+    <input name="secretary_rut" value="{{ muni.secretary_rut or '' }}" placeholder="RUT Secretario" class="border p-2 rounded w-full">
+    <select name="signature_policy" class="border p-2 rounded w-full">
+      <option value="AGIL_INTERNA" {% if muni.signature_policy=='AGIL_INTERNA' %}selected{% endif %}>Ágil interna</option>
+      <option value="FEA_EXTERNA" {% if muni.signature_policy=='FEA_EXTERNA' %}selected{% endif %}>FEA externa</option>
+      <option value="HIBRIDA" {% if muni.signature_policy=='HIBRIDA' %}selected{% endif %}>Híbrida</option>
+    </select>
+    <select name="document_profile" class="border p-2 rounded w-full">
+      <option value="ESTANDAR_CGR" {% if muni.document_profile=='ESTANDAR_CGR' %}selected{% endif %}>Estándar CGR</option>
+      <option value="CUNCO" {% if muni.document_profile=='CUNCO' %}selected{% endif %}>Cunco</option>
+    </select>
+    <button class="bg-blue-600 text-white px-4 py-2 rounded">Guardar</button>
+  </form>
+</div>
+{% endblock %}

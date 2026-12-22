@@ -13,8 +13,11 @@ from app.models.budget import BudgetCertificate
 from app.models.bolsa import BolsaPresupuestaria
 from app.models.contract import Contract, ContractSignature
 from app.models.visacion import Visacion, VisacionStage
+from app.models.subrogation import TemporarySubrogation
 from app.models.provider import ProviderDocument
 from app.models.siaper import SiaperRegistration
+from app.models.distribution import ContractDistribution
+from app.services.siaper_service import plazo_15_dias_habiles
 from app.services.audit_service import log_action
 from app.services.budget_service import estado_bolsa, current_year, cdp_gate_enabled, contract_has_cdp
 
@@ -338,7 +341,7 @@ def visacion_detail(contract_id):
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
 def visacion_iniciar(contract_id):
     contract = Contract.query.get_or_404(contract_id)
-    if contract.status not in ('BORRADOR', 'CREADO_PARA_FIRMA', 'OBSERVADO'):
+    if contract.status not in ('BORRADOR', 'CREADO_PARA_FIRMA', 'OBSERVADO', 'REPARADO'):
         flash('No se puede iniciar visación en el estado actual.', 'warning')
         return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
     # Gate CDP (configurable): sin CDP no se avanza a visaciones/emisión.
@@ -360,6 +363,7 @@ def visacion_iniciar(contract_id):
 def visacion_accion(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     current_user = get_current_user()
+    _prev_status = contract.status
     if current_user is None:
         flash('Sesión no válida.', 'danger')
         return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
@@ -368,13 +372,31 @@ def visacion_accion(contract_id):
     accion = (request.form.get('accion') or '').strip().upper()
     observaciones = (request.form.get('observaciones') or '').strip()
 
-    if accion not in ('VISAR', 'OBSERVAR', 'RECHAZAR'):
+    if accion not in ('VISAR', 'OBSERVAR', 'RECHAZAR', 'REPARAR'):
         flash('Acción inválida.', 'danger')
+        return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+    if contract.status not in ('EN_VISACION',):
+        flash('El contrato no está en visación. Inicie la visación antes de actuar.', 'danger')
         return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
 
     stage = VisacionStage.query.get(int(stage_id)) if stage_id and str(stage_id).isdigit() else None
     if not stage or not stage.is_active:
         flash('Etapa inválida.', 'danger')
+        return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+
+    # Orden real entre etapas: solo la próxima etapa pendiente puede actuar.
+    active_stages = VisacionStage.query.filter_by(is_active=1).order_by(VisacionStage.stage_order).all()
+    latest_accion = {}
+    for vis in Visacion.query.filter_by(contract_id=contract.id).all():
+        latest_accion[vis.stage_id] = vis.accion
+    next_pending = None
+    for s in active_stages:
+        if latest_accion.get(s.id) != 'VISAR':
+            next_pending = s
+            break
+    if next_pending is not None and stage.id != next_pending.id:
+        flash('Debe respetar el orden de visación. Etapa pendiente: {}.'.format(next_pending.name), 'danger')
         return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
 
     # Permiso: rol de la etapa o SUPERADMIN/ADMIN_RRHH
@@ -412,10 +434,19 @@ def visacion_accion(contract_id):
         contract.status = 'OBSERVADO'
     elif accion == 'RECHAZAR':
         contract.status = 'RECHAZADO'
+    elif accion == 'REPARAR':
+        if not observaciones:
+            flash('Debe indicar los reparos escritos.', 'danger')
+            return redirect(url_for('expediente.visacion_detail', contract_id=contract_id))
+        contract.status = 'REPARADO'
 
     contract.last_modified_by_user_id = current_user.id
     db.session.commit()
 
+    if contract.status != _prev_status:
+        log_action('CONTRACT_STATUS_CHANGE', 'contract', contract.id, {
+            'from': _prev_status, 'to': contract.status, 'via': 'visacion',
+        })
     log_action(f'VISACION_{accion}', 'contract', contract.id, {
         'stage': stage.code,
         'observaciones': observaciones,
@@ -452,3 +483,207 @@ def expediente_unificado(contract_id):
                            cdps=cdps, provider_docs=provider_docs,
                            stages=stages, visaciones=visaciones,
                            signatures=signatures, siaper=siaper)
+
+
+@expediente_bp.route('/alertas-estancamiento', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
+def alertas_estancamiento():
+    # Expedientes en EN_VISACION con más de 5 días
+    from datetime import timedelta
+    limite = datetime.utcnow() - timedelta(days=5)
+    estancados = Contract.query.filter(
+        Contract.status == 'EN_VISACION',
+        Contract.last_modified_at if hasattr(Contract, 'last_modified_at') else Contract.created_at < limite
+    ).all() if False else Contract.query.filter(Contract.status == 'EN_VISACION').all()
+    enviados = 0
+    for c in estancados:
+        ref = c.last_modified_at if hasattr(c, 'last_modified_at') else c.created_at
+        if ref and ref < limite:
+            try:
+                from app.services.email_service import send_email
+                from app.models.user import User
+                for u in User.query.filter(User.role.in_(['ADMIN_RRHH', 'SUPERADMIN']), User.is_active == True).all():
+                    if u.email:
+                        send_email(u.email, f'Expediente estancado: contrato {c.id}',
+                                   f'El contrato {c.id} lleva más de 5 días en visación.')
+                        enviados += 1
+            except Exception:
+                pass
+    flash(f'Alertas enviadas: {enviados}', 'info')
+    return redirect(url_for('expediente.visacion_detail', contract_id=estancados[0].id) if estancados else url_for('dashboard.index'))
+
+
+@expediente_bp.route('/subrogaciones', methods=['GET', 'POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
+def subrogaciones():
+    if request.method == 'POST':
+        try:
+            absent_id = int(request.form.get('absent_user_id'))
+            sub_id = int(request.form.get('subrogate_user_id'))
+            start = datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date()
+            end = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
+            decree_ref = (request.form.get('decree_reference') or '').strip() or None
+            just = (request.form.get('justification') or '').strip() or None
+            if not just:
+                flash('La justificación es obligatoria.', 'danger')
+                raise ValueError('justificacion')
+            s = TemporarySubrogation(
+                absent_user_id=absent_id,
+                subrogate_user_id=sub_id,
+                start_date=start,
+                end_date=end,
+                decree_reference=decree_ref,
+                justification=just,
+            )
+            db.session.add(s)
+            db.session.commit()
+            log_action('SUBROGACION_CREATE', 'temporary_subrogation', s.id, {'absent': absent_id, 'subrogate': sub_id})
+            flash('Subrogación registrada.', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error: {e}', 'danger')
+    items = TemporarySubrogation.query.order_by(TemporarySubrogation.created_at.desc()).all()
+    users = User.query.filter_by(is_active=True).all()
+    return render_template('expediente/subrogaciones.html', items=items, users=users)
+
+
+# =============================================================================
+# SIAPER
+# =============================================================================
+@expediente_bp.route('/siaper')
+@login_required
+@role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+def siaper_list():
+    items = SiaperRegistration.query.order_by(SiaperRegistration.created_at.desc()).all()
+    # KPIs
+    total = len(items)
+    registrados = sum(1 for i in items if i.estado == 'REGISTRADO')
+    vencidos = sum(1 for i in items if i.plazo_limite and i.plazo_limite < date.today() and i.estado != 'REGISTRADO')
+    return render_template('expediente/siaper_list.html', items=items, total=total,
+                           registrados=registrados, vencidos=vencidos)
+
+
+@expediente_bp.route('/siaper/nuevo', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'SUPERADMIN')
+def siaper_create():
+    try:
+        contract_id = int(request.form.get('contract_id'))
+        fecha_emision = request.form.get('fecha_emision_decreto')
+        fecha = datetime.strptime(fecha_emision, '%Y-%m-%d').date() if fecha_emision else None
+        plazo = plazo_15_dias_habiles(fecha) if fecha else None
+        s = SiaperRegistration(
+            contract_id=contract_id,
+            fecha_emision_decreto=fecha,
+            plazo_limite=plazo,
+            estado='PENDIENTE',
+            responsable_user_id=get_current_user().id if get_current_user() else None,
+        )
+        db.session.add(s)
+        db.session.commit()
+        log_action('SIAPER_CREATE', 'siaper_registration', s.id, {'contract_id': contract_id})
+        flash('Registro SIAPER creado. Plazo límite: {}'.format(plazo), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error: {e}', 'danger')
+    return redirect(url_for('expediente.siaper_list'))
+
+
+@expediente_bp.route('/siaper/<int:sid>/estado', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'SUPERADMIN')
+def siaper_update_estado(sid):
+    s = SiaperRegistration.query.get_or_404(sid)
+    s.estado = (request.form.get('estado') or s.estado).strip()
+    s.folio_registro = (request.form.get('folio_registro') or '').strip() or s.folio_registro
+    db.session.commit()
+    flash('Estado actualizado.', 'success')
+    return redirect(url_for('expediente.siaper_list'))
+
+
+@expediente_bp.route('/siaper/<int:sid>/exportar', methods=['GET'])
+@login_required
+@role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'SUPERADMIN')
+def siaper_exportar(sid):
+    import io, zipfile
+    from flask import send_file
+    s = SiaperRegistration.query.get_or_404(sid)
+    contract = s.contract
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as z:
+        # contrato pdf
+        try:
+            from app.services.pdf_generator import generate_contract_pdf
+            pdf_buf, fname = generate_contract_pdf(contract)
+            z.writestr(fname, pdf_buf.read())
+        except Exception:
+            pass
+    buf.seek(0)
+    return send_file(buf, mimetype='application/zip', as_attachment=True,
+                    download_name=f'siaper_{contract.id}.zip')
+
+
+@expediente_bp.route('/siaper/alertas', methods=['POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'SUPERADMIN')
+def siaper_alertas():
+    from app.services.siaper_service import dias_restantes
+    items = SiaperRegistration.query.filter(SiaperRegistration.estado != 'REGISTRADO').all()
+    enviados = 0
+    for s in items:
+        dr = dias_restantes(s.plazo_limite)
+        if dr is not None and (dr <= 5 or dr < 0):
+            try:
+                from app.services.email_service import send_email
+                from app.models.user import User
+                for u in User.query.filter(User.role.in_(['ADMIN_RRHH', 'SUPERADMIN']), User.is_active == True).all():
+                    if u.email:
+                        send_email(u.email, f'Alerta SIAPER contrato {s.contract_id}',
+                                   f'Plazo límite: {s.plazo_limite}. Días restantes: {dr}.')
+                        enviados += 1
+            except Exception:
+                pass
+    flash(f'Alertas SIAPER enviadas: {enviados}', 'info')
+    return redirect(url_for('expediente.siaper_list'))
+
+
+# =============================================================================
+# DISTRIBUCIÓN DE COPIAS (FASE 8)
+# =============================================================================
+@expediente_bp.route('/distribucion/contrato/<int:contract_id>', methods=['GET', 'POST'])
+@login_required
+@role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+def distribucion_detail(contract_id):
+    contract = Contract.query.get_or_404(contract_id)
+    if request.method == 'POST':
+        try:
+            recipient = (request.form.get('recipient') or '').strip()
+            unit = (request.form.get('unit') or '').strip() or None
+            received_by = (request.form.get('received_by') or '').strip() or None
+            notes = (request.form.get('notes') or '').strip() or None
+            delivered_str = (request.form.get('delivered_at') or '').strip()
+            delivered_at = datetime.strptime(delivered_str, '%Y-%m-%d') if delivered_str else datetime.utcnow()
+            if not recipient:
+                flash('El destinatario es obligatorio.', 'danger')
+                raise ValueError('recipient')
+            d = ContractDistribution(
+                contract_id=contract.id,
+                recipient=recipient,
+                unit=unit,
+                delivered_at=delivered_at,
+                received_by=received_by,
+                notes=notes,
+            )
+            db.session.add(d)
+            db.session.commit()
+            log_action('DISTRIBUTION_CREATE', 'contract_distribution', d.id, {
+                'contract_id': contract.id, 'recipient': recipient, 'unit': unit,
+            })
+            flash('Entrega registrada.', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error: {e}', 'danger')
+    items = ContractDistribution.query.filter_by(contract_id=contract.id).order_by(ContractDistribution.created_at.desc()).all()
+    return render_template('expediente/distribucion_detail.html', contract=contract, items=items)

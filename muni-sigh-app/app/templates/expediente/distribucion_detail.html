@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Distribución — Contrato {{ contract.contract_number }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-gray-800">Distribución de copias — Contrato {{ contract.contract_number }}</h1>
+  <form method="POST" class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-3">
+    <input name="recipient" placeholder="Destinatario" required class="border rounded px-3 py-2 text-sm">
+    <input name="unit" placeholder="Unidad" class="border rounded px-3 py-2 text-sm">
+    <input name="received_by" placeholder="Recibido por" class="border rounded px-3 py-2 text-sm">
+    <input name="delivered_at" type="date" class="border rounded px-3 py-2 text-sm">
+    <input name="notes" placeholder="Observaciones" class="border rounded px-3 py-2 text-sm md:col-span-2">
+    <button type="submit" class="bg-blue-600 text-white rounded px-4 py-2 text-sm font-semibold">Registrar entrega</button>
+  </form>
+  <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+    {% if items %}
+    <ul class="text-sm space-y-2">
+      {% for d in items %}
+      <li class="border-b pb-2">
+        <strong>{{ d.recipient }}</strong> — {{ d.unit or '—' }} — {{ d.delivered_at.strftime('%d-%m-%Y') if d.delivered_at else '—' }}
+        {% if d.received_by %} (recibido por {{ d.received_by }}){% endif %}
+        {% if d.notes %}<div class="text-gray-500 text-xs">{{ d.notes }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-gray-500">Sin entregas registradas.</p>
+    {% endif %}
+  </div>
+  <a href="{{ url_for('contract_builder.detail', contract_id=contract.id) }}" class="text-sm text-blue-600 hover:underline">← Volver al contrato</a>
+</div>
+{% endblock %}
