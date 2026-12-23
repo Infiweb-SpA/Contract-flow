@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+﻿{% extends 'base.html' %}
 {% block title %}Carpeta de Antecedentes — SIGH-MUNI{% endblock %}
 {% block content %}
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -19,41 +19,118 @@
     {% endwith %}
 
     <!-- Checklist -->
-    <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 mb-6">
-        <h2 class="text-sm font-bold text-slate-700 mb-2">Checklist de completitud</h2>
-        <div class="flex flex-wrap gap-2">
-            {% for dt in doc_types %}
-            {% set d = status.by_type.get(dt.code) %}
-            <span class="px-2 py-1 rounded text-xs border {{ 'bg-green-50 text-green-700 border-green-200' if d and d.status=='VERIFICADO' else 'bg-slate-100 text-slate-500 border-slate-200' }}">
-                {{ dt.label }}{% if dt.is_required_express %} *{% endif %}: {{ d.status if d else 'Falta' }}
-            </span>
+    <div class="bg-white rounded-lg border border-slate-200 shadow-sm mb-6 overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-700">Checklist de completitud</h2>
+            <span class="text-xs text-slate-500">Verificados: {{ status.verified }} / {{ status.total }}</span>
+        </div>
+
+        {% set titles = {'OBLIGATORIO': 'Documentos Obligatorios', 'PERSONAL_LABORAL': 'Documentos Personales', 'PREVISIONAL_SALUD': 'Documentos Previsionales', 'OTRO': 'Documentos Otros'} %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-slate-200">
+            {% for group in grouped_doc_types %}
+            {% set is_required_group = group.key == 'OBLIGATORIO' %}
+            <section class="p-3 border-t border-slate-200 first:border-t-0 sm:odd:border-r lg:odd:border-r-0 lg:border-r-0 {% if is_required_group %}bg-amber-50/50{% endif %}">
+                <h3 class="rounded-md border px-2 py-1.5 text-center text-xs font-bold leading-tight
+                    {% if is_required_group %}border-amber-300 bg-amber-100 text-amber-900
+                    {% else %}border-slate-300 bg-slate-50 text-slate-700{% endif %}">
+                    {{ titles.get(group.key, group.label) }}
+                </h3>
+                <ul class="mt-2.5 space-y-1.5">
+                    {% for dt in group.docs %}
+                    {% set d = status.by_type.get(dt.code) %}
+                    {% set is_expired = d and dt.has_expiry_date and d.expiry_date and d.expiry_date < today %}
+                    {% if not d %}
+                        {% set pill_class = 'bg-rose-100 border-rose-300 text-rose-900' %}
+                        {% set st_label = 'Falta' %}
+                    {% elif d.status == 'RECHAZADO' %}
+                        {% set pill_class = 'bg-red-100 border-red-300 text-red-900' %}
+                        {% set st_label = 'Rechazado' %}
+                    {% elif d.status == 'VENCIDO' or is_expired %}
+                        {% set pill_class = 'bg-yellow-100 border-yellow-300 text-yellow-900' %}
+                        {% set st_label = 'Vencido' %}
+                    {% elif d.status == 'VERIFICADO' %}
+                        {% set pill_class = 'bg-green-100 border-green-300 text-green-900' %}
+                        {% set st_label = 'Verificado' %}
+                    {% elif d.status == 'PENDIENTE' %}
+                        {% set pill_class = 'bg-blue-50 border-blue-200 text-blue-800' %}
+                        {% set st_label = 'Pendiente' %}
+                    {% else %}
+                        {% set pill_class = 'bg-slate-50 border-slate-200 text-slate-600' %}
+                        {% set st_label = d.status|capitalize %}
+                    {% endif %}
+                    <li>
+                        <div class="rounded-md border px-2.5 py-1.5 text-xs leading-tight {{ pill_class }}" title="{{ dt.label }} — {{ st_label }}{% if d and d.expiry_date %} · Vence {{ d.expiry_date.strftime('%d-%m-%Y') }}{% endif %}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold">{{ dt.label }}</span>
+                                <span class="shrink-0 text-[10px] font-bold uppercase tracking-wide opacity-75">{{ st_label }}</span>
+                            </div>
+                            {% if d and dt.has_expiry_date and d.expiry_date %}
+                            <div class="mt-0.5 text-[10px] opacity-70">Vence: {{ d.expiry_date.strftime('%d-%m-%Y') }}</div>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
             {% endfor %}
         </div>
-        <p class="text-[10px] text-slate-400 mt-2">* Requerido para kit mínimo express (CEDULA + DJ_INHABILIDADES + TITULO_EXPERTO).</p>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-600">
+            <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-green-200 border border-green-300 align-middle mr-1"></span>Recibido / verificado</span>
+            <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-rose-200 border border-rose-300 align-middle mr-1"></span>Falta (sin entregar)</span>
+            <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-yellow-200 border border-yellow-300 align-middle mr-1"></span>Recibido vencido</span>
+            <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-blue-100 border border-blue-200 align-middle mr-1"></span>Pendiente de verificación</span>
+            <span class="ml-auto font-medium text-amber-800">Kit mínimo express: Cédula + DJ Inhabilidades + Título/Experto</span>
+        </div>
     </div>
 
     <!-- Subir documento -->
     {% if session.get('user_role') in ['ADMIN_RRHH','SUPERADMIN'] %}
     <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 mb-6">
         <h2 class="text-sm font-bold text-slate-700 mb-3">Subir documento</h2>
+        {% if uploadable_grouped %}
         <form method="POST" action="{{ url_for('providers.antecedentes_upload', provider_id=provider.id) }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <select name="doc_type" required class="px-3 py-2 border border-slate-300 rounded-md text-sm bg-white">
-                {% for dt in doc_types %}
-                <option value="{{ dt.code }}">{{ dt.label }}</option>
-                {% endfor %}
-            </select>
-            <input type="file" name="file" required class="px-3 py-2 border border-slate-300 rounded-md text-sm">
-            <div class="flex flex-col">
+            <div class="sm:col-span-1">
+                <label for="doc_type" class="text-xs font-semibold text-slate-600 mb-1 block">Tipo de documento</label>
+                <select name="doc_type" id="doc_type" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white">
+                    {% for group in uploadable_grouped %}
+                    <optgroup label="{{ group.label }}">
+                        {% for dt in group.docs %}
+                        <option value="{{ dt.code }}" data-issue="{{ 1 if dt.has_issue_date else 0 }}" data-expiry="{{ 1 if dt.has_expiry_date else 0 }}">{{ dt.label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="sm:col-span-2">
+                <label for="file" class="text-xs font-semibold text-slate-600 mb-1 block">Archivo (PDF/JPG/PNG)</label>
+                <input type="file" id="file" name="file" required class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+            </div>
+
+            <div id="issue_date_wrap" class="flex flex-col">
                 <label for="issue_date" class="text-xs font-semibold text-slate-600 mb-1" title="Fecha en que el documento fue emitido por la institución que lo otorga.">Fecha de emisión</label>
-                <input type="date" id="issue_date" name="issue_date" title="Fecha en que el documento fue emitido por la institución que lo otorga." placeholder="Fecha emisión" class="px-3 py-2 border border-slate-300 rounded-md text-sm">
+                <input type="date" id="issue_date" name="issue_date" title="Fecha en que el documento fue emitido por la institución que lo otorga." class="px-3 py-2 border border-slate-300 rounded-md text-sm">
             </div>
-            <div class="flex flex-col">
+            <div id="expiry_date_wrap" class="flex flex-col">
                 <label for="expiry_date" class="text-xs font-semibold text-slate-600 mb-1" title="Fecha hasta la cual el documento se considera vigente; se usa para controlar vencimientos.">Fecha de vencimiento</label>
-                <input type="date" id="expiry_date" name="expiry_date" title="Fecha hasta la cual el documento se considera vigente; se usa para controlar vencimientos." placeholder="Fecha vencimiento" class="px-3 py-2 border border-slate-300 rounded-md text-sm">
+                <input type="date" id="expiry_date" name="expiry_date" title="Fecha hasta la cual el documento se considera vigente; se usa para controlar vencimientos." class="px-3 py-2 border border-slate-300 rounded-md text-sm">
             </div>
-            <input type="text" name="notes" placeholder="Observaciones" class="px-3 py-2 border border-slate-300 rounded-md text-sm sm:col-span-2">
-            <button type="submit" class="px-4 py-2 bg-[#0f265c] hover:bg-[#1e3a8a] text-white rounded-md text-sm font-semibold">Subir</button>
+            <div id="no_dates_hint" class="hidden items-center text-xs text-slate-500 italic sm:col-span-2">
+                Este tipo de documento no requiere fechas de emisión ni vencimiento.
+            </div>
+
+            <div class="sm:col-span-2">
+                <label for="notes" class="text-xs font-semibold text-slate-600 mb-1 block">Observaciones</label>
+                <input type="text" id="notes" name="notes" placeholder="Observaciones (opcional)" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm">
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="w-full px-4 py-2 bg-[#0f265c] hover:bg-[#1e3a8a] text-white rounded-md text-sm font-semibold">Subir</button>
+            </div>
         </form>
+        <p class="text-[11px] text-slate-500 mt-2">Los campos de fecha se muestran solo cuando aplican al tipo de documento seleccionado. Los documentos ya verificados no aparecen en la lista; si uno verificado está vencido, vuelve a estar disponible para subir su renovación. La cédula vencida puede cargarse con una observación (compromiso de renovación).</p>
+        {% else %}
+        <p class="text-sm text-slate-500">Todos los documentos disponibles ya están verificados para este prestador. No hay documentos pendientes por subir.</p>
+        {% endif %}
     </div>
     {% endif %}
 
@@ -87,6 +164,7 @@
                             <a href="{{ url_for('files.serve', relpath=d.file_path) }}" target="_blank" class="text-[#1e3a8a] hover:underline font-semibold">Ver</a>
                             {% endif %}
                             {% if session.get('user_role') in ['ADMIN_RRHH','SUPERADMIN'] %}
+                            {% if d.status != 'VERIFICADO' %}
                             <form method="POST" action="{{ url_for('providers.antecedentes_verify', doc_id=d.id) }}" class="inline">
                                 <input type="hidden" name="action" value="VERIFICAR">
                                 <button type="submit" class="text-green-600 hover:text-green-800 font-semibold">Verificar</button>
@@ -95,6 +173,7 @@
                                 <input type="hidden" name="action" value="RECHAZAR">
                                 <button type="submit" class="text-red-500 hover:text-red-700 font-semibold">Rechazar</button>
                             </form>
+                            {% endif %}
                             <form method="POST" action="{{ url_for('providers.antecedentes_delete', doc_id=d.id) }}" class="inline" onsubmit="return confirm('¿Eliminar documento?');">
                                 <button type="submit" class="text-gray-400 hover:text-gray-600 font-semibold">Eliminar</button>
                             </form>
@@ -109,4 +188,35 @@
         </table>
     </div>
 </div>
+
+<script>
+(function () {
+  var select = document.getElementById('doc_type');
+  var issueWrap = document.getElementById('issue_date_wrap');
+  var expiryWrap = document.getElementById('expiry_date_wrap');
+  var issueInput = document.getElementById('issue_date');
+  var expiryInput = document.getElementById('expiry_date');
+  var hint = document.getElementById('no_dates_hint');
+  if (!select) return;
+
+  function syncDateFields() {
+    var opt = select.options[select.selectedIndex];
+    var hasIssue = opt && opt.getAttribute('data-issue') === '1';
+    var hasExpiry = opt && opt.getAttribute('data-expiry') === '1';
+
+    issueWrap.style.display = hasIssue ? '' : 'none';
+    expiryWrap.style.display = hasExpiry ? '' : 'none';
+    issueInput.disabled = !hasIssue;
+    expiryInput.disabled = !hasExpiry;
+    if (!hasIssue) issueInput.value = '';
+    if (!hasExpiry) expiryInput.value = '';
+
+    var showHint = !hasIssue && !hasExpiry;
+    hint.style.display = showHint ? 'flex' : 'none';
+  }
+
+  select.addEventListener('change', syncDateFields);
+  syncDateFields();
+})();
+</script>
 {% endblock %}

@@ -6,7 +6,10 @@ import os
 
 from app import db
 from app.auth.utils import login_required, role_required, get_current_user
-from app.models.provider import ServiceProvider, ProviderDocument, ProviderDocumentType, EXPRESS_KIT
+from app.models.provider import (
+    ServiceProvider, ProviderDocument, ProviderDocumentType, EXPRESS_KIT,
+    DOC_CATEGORY_LABELS, DOC_CATEGORY_ORDER,
+)
 from app.models.user import User
 
 providers_bp = Blueprint('providers', __name__, url_prefix='/providers')
@@ -16,7 +19,11 @@ def _folder_status(provider):
     docs = ProviderDocument.query.filter_by(provider_id=provider.id).all()
     by_type = {d.doc_type: d for d in docs}
     verified = [d for d in docs if d.status == 'VERIFICADO']
-    missing = [t for t in EXPRESS_KIT if not (by_type.get(t) and by_type[t].status == 'VERIFICADO')]
+    # Kit mínimo: usar flag en BD si existe; fallback al set hardcodeado
+    required_codes = [dt.code for dt in ProviderDocumentType.query.filter_by(is_active=1, is_required_express=1).all()]
+    if not required_codes:
+        required_codes = list(EXPRESS_KIT)
+    missing = [t for t in required_codes if not (by_type.get(t) and by_type[t].status == 'VERIFICADO')]
     express_ok = (len(missing) == 0)
     return {
         'total': len(docs),
@@ -111,8 +118,61 @@ def provider_create():
 def antecedentes_folder(provider_id):
     provider = ServiceProvider.query.get_or_404(provider_id)
     status = _folder_status(provider)
-    doc_types = ProviderDocumentType.query.filter_by(is_active=1).order_by(ProviderDocumentType.code).all()
-    return render_template('providers/antecedentes_folder.html', provider=provider, status=status, doc_types=doc_types)
+    doc_types = ProviderDocumentType.query.filter_by(is_active=1).order_by(
+        ProviderDocumentType.sort_order.asc(), ProviderDocumentType.code.asc()
+    ).all()
+    # Agrupar por categoría para el checklist
+    grouped = []
+    seen = set()
+    for cat in DOC_CATEGORY_ORDER:
+        items = [dt for dt in doc_types if (dt.category or 'OTRO') == cat]
+        if items:
+            grouped.append({'key': cat, 'label': DOC_CATEGORY_LABELS.get(cat, cat), 'docs': items})
+            seen.add(cat)
+    # Cualquier categoría no prevista
+    for dt in doc_types:
+        cat = dt.category or 'OTRO'
+        if cat not in seen:
+            grouped.append({'key': cat, 'label': DOC_CATEGORY_LABELS.get(cat, cat),
+                            'docs': [x for x in doc_types if (x.category or 'OTRO') == cat]})
+            seen.add(cat)
+
+    # Documentos disponibles para subir: se excluyen los ya verificados y vigentes.
+    # Un verificado vencido sigue disponible para cargar su renovación.
+    today_date = date.today()
+
+    def _already_verified(dt):
+        d = status['by_type'].get(dt.code)
+        if not d or d.status != 'VERIFICADO':
+            return False
+        if d.expiry_date and d.expiry_date < today_date:
+            return False
+        return True
+
+    uploadable_grouped = []
+    for group in grouped:
+        available = [dt for dt in group['docs'] if not _already_verified(dt)]
+        if available:
+            uploadable_grouped.append({'key': group['key'], 'label': group['label'], 'docs': available})
+
+    doc_types_meta = {
+        dt.code: {
+            'label': dt.label,
+            'has_issue_date': bool(dt.has_issue_date),
+            'has_expiry_date': bool(dt.has_expiry_date),
+        }
+        for dt in doc_types
+    }
+    return render_template(
+        'providers/antecedentes_folder.html',
+        provider=provider,
+        status=status,
+        doc_types=doc_types,
+        grouped_doc_types=grouped,
+        uploadable_grouped=uploadable_grouped,
+        doc_types_meta=doc_types_meta,
+        today=today_date,
+    )
 
 
 @providers_bp.route('/<int:provider_id>/antecedentes/upload', methods=['POST'])
@@ -126,13 +186,33 @@ def antecedentes_upload(provider_id):
         return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
 
     doc_type = (request.form.get('doc_type') or '').strip()
-    issue_date_str = request.form.get('issue_date')
-    expiry_date_str = request.form.get('expiry_date')
+    issue_date_str = (request.form.get('issue_date') or '').strip()
+    expiry_date_str = (request.form.get('expiry_date') or '').strip()
     notes = (request.form.get('notes') or '').strip()
 
     if 'file' not in request.files or request.files['file'].filename == '':
         flash('Debe seleccionar un archivo.', 'danger')
         return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
+
+    dt = ProviderDocumentType.query.filter_by(code=doc_type, is_active=1).first()
+    if not dt:
+        flash('Tipo de documento inválido.', 'danger')
+        return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
+
+    # No permitir subir si ya existe verificado y vigente (vencido sí admite renovación)
+    _today = date.today()
+    _verified = ProviderDocument.query.filter_by(
+        provider_id=provider.id, doc_type=doc_type, status='VERIFICADO'
+    ).all()
+    if any(not (d.expiry_date and d.expiry_date < _today) for d in _verified):
+        flash('Este documento ya está verificado para este prestador.', 'danger')
+        return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
+
+    # Respetar política de fechas por tipo (si no aplica, se ignora)
+    if not dt.has_issue_date:
+        issue_date_str = ''
+    if not dt.has_expiry_date:
+        expiry_date_str = ''
 
     file = request.files['file']
     from app.services.file_storage import save_upload, validate_upload
