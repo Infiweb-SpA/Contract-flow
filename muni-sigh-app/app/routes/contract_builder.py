@@ -2,7 +2,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
 from werkzeug.utils import secure_filename
 from app import db
-from app.auth.utils import login_required, role_required, get_current_user
+from app.auth.utils import login_required, role_required, module_required, get_current_user
 from app.models.user import Department, User
 from app.models.provider import ServiceProvider
 from app.models.contract import Contract, ContractFunction, ContractSignature, VALID_TRANSITIONS
@@ -336,6 +336,7 @@ def _save_contract_decrees(contract):
 @contract_builder_bp.route('/create', methods=['GET', 'POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+@module_required('contratos', 2)
 def create():
     if request.method == 'POST':
         try:
@@ -615,6 +616,7 @@ def renew_contract(contract_id):
 @contract_builder_bp.route('/<int:contract_id>')
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE', 'SECRETARIO_MUNICIPAL', 'AUDITOR')
+@module_required('contratos', 1)
 def detail(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     audit_trail = get_contract_audit_trail(contract_id)
@@ -631,6 +633,7 @@ def detail(contract_id):
 @contract_builder_bp.route('/<int:contract_id>/edit', methods=['GET', 'POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+@module_required('contratos', 2)
 def edit(contract_id):
     contract = Contract.query.get_or_404(contract_id)
 

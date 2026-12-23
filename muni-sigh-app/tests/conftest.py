@@ -22,10 +22,12 @@ from app.models import (
     Department,
     Permission,
     Role,
+    RoleModulePermission,
     RolePermission,
     ServiceProvider,
     User,
 )
+from app.auth.modules import DEFAULT_ROLE_MODULE_LEVELS
 from app.services import otp_service
 
 
@@ -130,6 +132,12 @@ def _seed_rbac():
                     role_name=role_name,
                     permission_id=permission_ids[perm_name],
                 ))
+
+    # Niveles por módulo (0/1/2) de los roles base
+    for role_name, levels in DEFAULT_ROLE_MODULE_LEVELS.items():
+        for module, level in levels.items():
+            db.session.add(RoleModulePermission(
+                role_name=role_name, module=module, level=level))
     db.session.commit()
 
 

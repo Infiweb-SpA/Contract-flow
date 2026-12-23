@@ -6,7 +6,7 @@ import os
 import re
 
 from app import db
-from app.auth.utils import login_required, role_required, get_current_user
+from app.auth.utils import login_required, role_required, module_required, get_current_user
 from app.models.user import Department, User
 from app.models.requerimiento import Requerimiento
 from app.models.budget import BudgetCertificate
@@ -30,6 +30,7 @@ expediente_bp = Blueprint('expediente', __name__, url_prefix='/expediente')
 @expediente_bp.route('/requerimientos')
 @login_required
 @role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+@module_required('requerimientos', 1)
 def requerimientos_list():
     items = Requerimiento.query.order_by(Requerimiento.created_at.desc()).all()
     return render_template('expediente/requerimientos_list.html', requerimientos=items)
@@ -38,6 +39,7 @@ def requerimientos_list():
 @expediente_bp.route('/requerimientos/nuevo', methods=['GET', 'POST'])
 @login_required
 @role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'SUPERADMIN')
+@module_required('requerimientos', 2)
 def requerimiento_create():
     if request.method == 'POST':
         try:
@@ -93,6 +95,7 @@ def requerimiento_create():
 @expediente_bp.route('/requerimientos/<int:req_id>')
 @login_required
 @role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+@module_required('requerimientos', 1)
 def requerimiento_detail(req_id):
     r = Requerimiento.query.get_or_404(req_id)
     cdps = BudgetCertificate.query.filter_by(requerimiento_id=r.id).order_by(BudgetCertificate.created_at.desc()).all()
@@ -104,6 +107,7 @@ def requerimiento_detail(req_id):
 @expediente_bp.route('/requerimientos/<int:req_id>/autorizar', methods=['POST'])
 @login_required
 @role_required('ALCALDE', 'ADMIN_RRHH', 'SUPERADMIN')
+@module_required('requerimientos', 2)
 def requerimiento_autorizar(req_id):
     r = Requerimiento.query.get_or_404(req_id)
     current_user = get_current_user()
@@ -128,6 +132,7 @@ def requerimiento_autorizar(req_id):
 @expediente_bp.route('/requerimientos/<int:req_id>/rechazar', methods=['POST'])
 @login_required
 @role_required('ALCALDE', 'ADMIN_RRHH', 'SUPERADMIN')
+@module_required('requerimientos', 2)
 def requerimiento_rechazar(req_id):
     r = Requerimiento.query.get_or_404(req_id)
     if r.estado != 'SOLICITADO':
@@ -153,6 +158,7 @@ def requerimiento_rechazar(req_id):
 @expediente_bp.route('/presupuesto', methods=['GET', 'POST'])
 @login_required
 @role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN')
+@module_required('presupuesto', 1)
 def presupuesto():
     current_user = get_current_user()
     can_manage = bool(current_user and current_user.role in ('FINANZAS_CONTROL', 'SUPERADMIN'))
@@ -229,6 +235,7 @@ def presupuesto():
 @expediente_bp.route('/cdp')
 @login_required
 @role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN')
+@module_required('presupuesto', 1)
 def cdp_list():
     items = BudgetCertificate.query.order_by(BudgetCertificate.created_at.desc()).all()
     return render_template('expediente/cdp_list.html', cdps=items)
@@ -237,6 +244,7 @@ def cdp_list():
 @expediente_bp.route('/cdp/nuevo', methods=['GET', 'POST'])
 @login_required
 @role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'SUPERADMIN')
+@module_required('presupuesto', 2)
 def cdp_create():
     if request.method == 'POST':
         try:
@@ -311,6 +319,7 @@ def cdp_create():
 @expediente_bp.route('/cdp/<int:cdp_id>')
 @login_required
 @role_required('FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN')
+@module_required('presupuesto', 1)
 def cdp_detail(cdp_id):
     cdp = BudgetCertificate.query.get_or_404(cdp_id)
     return render_template('expediente/cdp_detail.html', cdp=cdp)
@@ -322,6 +331,7 @@ def cdp_detail(cdp_id):
 @expediente_bp.route('/visacion/contrato/<int:contract_id>')
 @login_required
 @role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN', 'AUDITOR', 'JEFE_DEPTO')
+@module_required('contratos', 1)
 def visacion_detail(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     stages = VisacionStage.query.filter_by(is_active=1).order_by(VisacionStage.stage_order).all()
@@ -461,6 +471,7 @@ def visacion_accion(contract_id):
 @expediente_bp.route('/expediente/contrato/<int:contract_id>')
 @login_required
 @role_required('JEFE_DEPTO', 'ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN', 'AUDITOR')
+@module_required('contratos', 1)
 def expediente_unificado(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     requerimiento = contract.requerimiento
@@ -555,6 +566,7 @@ def subrogaciones():
 @expediente_bp.route('/siaper')
 @login_required
 @role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+@module_required('contratos', 1)
 def siaper_list():
     items = SiaperRegistration.query.order_by(SiaperRegistration.created_at.desc()).all()
     # KPIs
@@ -568,6 +580,7 @@ def siaper_list():
 @expediente_bp.route('/siaper/nuevo', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'SUPERADMIN')
+@module_required('contratos', 2)
 def siaper_create():
     try:
         contract_id = int(request.form.get('contract_id'))
@@ -594,6 +607,7 @@ def siaper_create():
 @expediente_bp.route('/siaper/<int:sid>/estado', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'SUPERADMIN')
+@module_required('contratos', 2)
 def siaper_update_estado(sid):
     s = SiaperRegistration.query.get_or_404(sid)
     s.estado = (request.form.get('estado') or s.estado).strip()
@@ -606,6 +620,7 @@ def siaper_update_estado(sid):
 @expediente_bp.route('/siaper/<int:sid>/exportar', methods=['GET'])
 @login_required
 @role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'SUPERADMIN')
+@module_required('contratos', 1)
 def siaper_exportar(sid):
     import io, zipfile
     from flask import send_file
@@ -655,6 +670,7 @@ def siaper_alertas():
 @expediente_bp.route('/distribucion/contrato/<int:contract_id>', methods=['GET', 'POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'FINANZAS_CONTROL', 'ALCALDE', 'SUPERADMIN')
+@module_required('contratos', 1)
 def distribucion_detail(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     if request.method == 'POST':

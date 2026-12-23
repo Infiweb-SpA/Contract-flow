@@ -7,7 +7,8 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 
 from app import db
 from app.auth.utils import login_required, role_required
-from app.models import User, Role, Permission, RolePermission
+from app.models import User, Role, Permission, RolePermission, RoleModulePermission
+from app.auth.modules import MODULES, get_all_module_levels
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -45,6 +46,7 @@ def roles():
             'description': role.description,
             'is_base': bool(role.is_base),
             'permissions': sorted(mapping.get(role.name, [])),
+            'module_levels': get_all_module_levels(role.name),
         })
     # Roles existentes solo en usuarios (sin fila en `roles`)
     known = {r['name'] for r in role_rows}
@@ -55,6 +57,7 @@ def roles():
                 'description': None,
                 'is_base': role_name in BASE_ROLES,
                 'permissions': sorted(mapping[role_name]),
+                'module_levels': get_all_module_levels(role_name),
             })
     return render_template('admin/roles.html', role_rows=role_rows,
                            perm_labels=perm_labels,
@@ -110,12 +113,31 @@ def assign_permissions(role_name):
             perm = perm_by_name.get(name)
             if perm:
                 db.session.add(RolePermission(role_name=role_name, permission_id=perm.id))
+
+        # Niveles por módulo (0=sin acceso, 1=lectura, 2=lectura+escritura)
+        module_levels = {}
+        for module in MODULES:
+            try:
+                level = int(request.form.get(f'module_{module}', 0))
+            except (TypeError, ValueError):
+                level = 0
+            level = max(0, min(2, level))
+            module_levels[module] = level
+            row = RoleModulePermission.query.filter_by(
+                role_name=role_name, module=module).first()
+            if row is None:
+                db.session.add(RoleModulePermission(
+                    role_name=role_name, module=module, level=level))
+            else:
+                row.level = level
         db.session.commit()
         try:
             from app.services.audit_service import log_action
-            log_action('ROLE_PERMISSIONS_UPDATE', 'role', None, {'role': role_name, 'permissions': selected})
+            log_action('ROLE_PERMISSIONS_UPDATE', 'role', None, {
+                'role': role_name, 'permissions': selected,
+                'module_levels': module_levels})
         except Exception:
-            pass
+            db.session.rollback()
         flash(f'Permisos de "{role_name}" actualizados.', 'success')
         return redirect(url_for('admin.roles'))
 
@@ -124,7 +146,9 @@ def assign_permissions(role_name):
     return render_template('admin/assign_permissions.html',
                            role_name=role_name,
                            all_perms=all_perms,
-                           assigned_names=assigned_names)
+                           assigned_names=assigned_names,
+                           modules=MODULES,
+                           current_levels=get_all_module_levels(role_name))
 
 
 @admin_bp.route('/roles/<role_name>/delete', methods=['POST'])
@@ -140,6 +164,7 @@ def delete_role(role_name):
         return redirect(url_for('admin.roles'))
 
     RolePermission.query.filter_by(role_name=role_name).delete()
+    RoleModulePermission.query.filter_by(role_name=role_name).delete()
     if role:
         db.session.delete(role)
     db.session.commit()

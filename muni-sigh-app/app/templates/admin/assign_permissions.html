@@ -2,7 +2,7 @@
 
 {% block title %}Asignar Permisos — {{ role_name }} — SIGH-MUNI{% endblock %}
 
-{% set MODULE_LABELS = {'contract': 'Contratos', 'decree': 'Decretos', 'user': 'Usuarios', 'audit': 'Auditoría', 'general': 'General'} %}
+{% set MODULE_LABELS = {'contract': 'Contratos', 'decree': 'Decretos', 'user': 'Usuarios', 'audit': 'Auditoría', 'general': 'General', 'provider': 'Antecedentes'} %}
 {% set MODULE_ORDER = ['contract', 'decree', 'user', 'audit', 'general'] %}
 
 {% block content %}
@@ -28,6 +28,32 @@
     {% endwith %}
 
     <form method="POST" class="space-y-5">
+        <!-- Niveles de acceso por módulo: 0 = sin acceso (ni ve la opción), 1 = solo lectura, 2 = lectura y escritura -->
+        <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-3 border-b border-slate-100 bg-slate-50">
+                <h2 class="text-sm font-bold text-[#0f265c]">Acceso por módulo</h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Nivel 0: sin acceso (no ve la pestaña ni puede entrar) · Nivel 1: solo ver/leer · Nivel 2: ver/leer y escribir. Los permisos granulares de abajo siguen aplicando dentro de cada módulo.</p>
+            </div>
+            <div class="p-4 space-y-3">
+                {% for module_key, module_spec in modules.items() %}
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3 border border-slate-200 rounded-md">
+                    <span class="text-sm font-semibold text-slate-800">{{ module_spec.label }}</span>
+                    <div class="flex gap-2">
+                        {% for level, level_label in [(0, '0 · Sin acceso'), (1, '1 · Solo lectura'), (2, '2 · Lectura y escritura')] %}
+                        <label class="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 rounded-md text-xs font-semibold cursor-pointer hover:bg-slate-50 has-checked:bg-blue-50 has-checked:border-blue-300">
+                            <input type="radio" name="module_{{ module_key }}" value="{{ level }}"
+                                {% if current_levels.get(module_key, 0) == level %}checked{% endif %}
+                                class="w-4 h-4 text-[#1e3a8a] focus:ring-[#1e3a8a]">
+                            {{ level_label }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <h2 class="text-base font-bold text-white pt-2">Permisos granulares por acción</h2>
         {% for mod in MODULE_ORDER %}
         {% set group = all_perms | selectattr('module', 'equalto', mod) | list %}
         {% if group %}

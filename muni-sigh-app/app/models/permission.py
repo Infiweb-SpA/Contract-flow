@@ -53,3 +53,20 @@ class RolePermission(db.Model):
 
     def __repr__(self):
         return f"<RolePermission {self.role_name} -> {self.permission.name}>"
+
+
+class RoleModulePermission(db.Model):
+    """Nivel de acceso de un rol a un módulo: 0=sin acceso, 1=lectura, 2=lectura+escritura."""
+    __tablename__ = 'role_module_permissions'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    role_name = db.Column(db.String(50), nullable=False)
+    module = db.Column(db.String(50), nullable=False)
+    level = db.Column(db.Integer, nullable=False, default=0)
+
+    __table_args__ = (
+        db.UniqueConstraint('role_name', 'module', name='uq_role_module'),
+    )
+
+    def __repr__(self):
+        return f"<RoleModulePermission {self.role_name} -> {self.module}:{self.level}>"

@@ -69,5 +69,13 @@ class User(db.Model):
         except Exception:
             return False
 
+    def module_level(self, module):
+        """Nivel de acceso del rol en un módulo: 0=sin acceso, 1=lectura, 2=lectura+escritura."""
+        from app.auth.modules import get_module_level
+        return get_module_level(self.role, module)
+
+    def has_module_access(self, module, min_level=1):
+        return self.module_level(module) >= min_level
+
     def __repr__(self):
         return f"<User {self.rut} - {self.full_name} ({self.role})>"

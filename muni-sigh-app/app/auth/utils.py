@@ -71,6 +71,27 @@ def permission_required(*permission_names):
     return decorator
 
 
+def module_required(module, min_level=1):
+    """Exige nivel >= min_level del rol en el módulo (0=sin acceso, 1=lectura, 2=escritura).
+
+    Nivel 0: el módulo ni se muestra en navegación ni es accesible por URL.
+    Combina con @role_required/@permission_required para el detalle fino.
+    """
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if 'user_id' not in session:
+                flash('Debes iniciar sesión para acceder.', 'warning')
+                return redirect(url_for('auth.login'))
+            from app.auth.modules import get_module_level
+            if get_module_level(session.get('user_role'), module) < min_level:
+                flash('No tienes permisos suficientes para acceder a este módulo.', 'danger')
+                return redirect(url_for('dashboard.index'))
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
+
+
 def get_current_user():
     """Obtiene el objeto del usuario actual en la sesión activa."""
     if 'user_id' in session:

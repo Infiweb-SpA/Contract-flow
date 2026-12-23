@@ -5,7 +5,7 @@ from datetime import datetime, date
 import os
 
 from app import db
-from app.auth.utils import login_required, role_required, get_current_user
+from app.auth.utils import login_required, role_required, module_required, get_current_user
 from app.models.provider import ServiceProvider, ProviderDocument, ProviderDocumentType, EXPRESS_KIT
 from app.models.user import User
 
@@ -31,6 +31,7 @@ def _folder_status(provider):
 @providers_bp.route('/antecedentes')
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+@module_required('antecedentes', 1)
 def antecedentes_list():
     providers = ServiceProvider.query.order_by(ServiceProvider.paternal_last_name).all()
     statuses = {p.id: _folder_status(p) for p in providers}
@@ -40,6 +41,7 @@ def antecedentes_list():
 @providers_bp.route('/nuevo', methods=['GET', 'POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('antecedentes', 2)
 def provider_create():
     """Registra un nuevo prestador desde el módulo de Antecedentes.
 
@@ -108,6 +110,7 @@ def provider_create():
 @providers_bp.route('/<int:provider_id>/antecedentes')
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+@module_required('antecedentes', 1)
 def antecedentes_folder(provider_id):
     provider = ServiceProvider.query.get_or_404(provider_id)
     status = _folder_status(provider)
@@ -118,6 +121,7 @@ def antecedentes_folder(provider_id):
 @providers_bp.route('/<int:provider_id>/antecedentes/upload', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('antecedentes', 2)
 def antecedentes_upload(provider_id):
     provider = ServiceProvider.query.get_or_404(provider_id)
     current_user = get_current_user()
@@ -169,6 +173,7 @@ def antecedentes_upload(provider_id):
 @providers_bp.route('/documents/<int:doc_id>/verify', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('antecedentes', 2)
 def antecedentes_verify(doc_id):
     doc = ProviderDocument.query.get_or_404(doc_id)
     current_user = get_current_user()
@@ -209,6 +214,7 @@ def antecedentes_verify(doc_id):
 @providers_bp.route('/documents/<int:doc_id>/delete', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('antecedentes', 2)
 def antecedentes_delete(doc_id):
     doc = ProviderDocument.query.get_or_404(doc_id)
     pid = doc.provider_id
@@ -228,6 +234,7 @@ def antecedentes_delete(doc_id):
 @providers_bp.route('/<int:provider_id>/antecedentes/dj-inhabilidades', methods=['GET'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+@module_required('antecedentes', 1)
 def generar_dj_inhabilidades(provider_id):
     provider = ServiceProvider.query.get_or_404(provider_id)
     from flask import render_template, make_response
@@ -247,6 +254,7 @@ def generar_dj_inhabilidades(provider_id):
 @providers_bp.route('/<int:provider_id>/antecedentes/alertas-vencimiento', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('antecedentes', 2)
 def alertas_vencimiento(provider_id):
     provider = ServiceProvider.query.get_or_404(provider_id)
     status = _folder_status(provider)

@@ -57,6 +57,12 @@
                         {% if r.description %}<div class="text-xs text-slate-400 mt-0.5">{{ r.description }}</div>{% endif %}
                     </td>
                     <td class="px-6 py-4">
+                        <div class="flex flex-wrap gap-1 mb-2">
+                            {% set LEVEL_LABELS = {0: 'Sin acceso', 1: 'Lectura', 2: 'Lectura+escritura'} %}
+                            {% for module_key, level in r.module_levels.items() %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ 'bg-slate-50 text-slate-400 border border-slate-200' if level == 0 else 'bg-emerald-50 text-emerald-700 border border-emerald-200' if level == 2 else 'bg-blue-50 text-blue-700 border border-blue-200' }}" title="Nivel {{ level }}: {{ LEVEL_LABELS.get(level, level) }}">{{ module_key }}: {{ LEVEL_LABELS.get(level, level) }}</span>
+                            {% endfor %}
+                        </div>
                         {% if r.permissions %}
                         <div class="flex flex-wrap gap-1">
                             {% for perm in r.permissions %}

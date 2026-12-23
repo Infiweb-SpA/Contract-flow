@@ -126,6 +126,15 @@ def create_app(config_class=Config):
             except Exception:
                 g.user_perms = set()
 
+        # Niveles por módulo del rol (0/1/2): gobiernan visibilidad en navegación
+        g.module_levels = {}
+        if user:
+            try:
+                from app.auth.modules import get_all_module_levels
+                g.module_levels = get_all_module_levels(user.role)
+            except Exception:
+                g.module_levels = {}
+
         # Helper de escritura por sección (FASE 1.5)
         _section_perm = {
             'provider_data': 'write_provider_data',

@@ -2,7 +2,7 @@ from datetime import datetime
 import uuid
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
 from app import db
-from app.auth.utils import login_required, role_required, get_current_user
+from app.auth.utils import login_required, role_required, module_required, get_current_user
 from app.services.otp_service import request_otp, verify_otp
 from app.models.decree import DECREE_TYPE_LABELS, DecreeTemplate
 from app.models.user import User
@@ -35,6 +35,7 @@ def _validate_decree_type(decree_type):
 # =============================================================================
 @decrees_bp.route('/')
 @login_required
+@module_required('decretos', 1)
 def index():
     current_user = get_current_user()
     if not (current_user and current_user.has_permission('create_decree', 'edit_decree', 'delete_decree', 'sign_decree')):
@@ -71,6 +72,7 @@ def index():
 # =============================================================================
 @decrees_bp.route('/<int:template_id>/otp/request', methods=['POST'])
 @login_required
+@module_required('decretos', 2)
 def request_decree_otp(template_id):
     template = DecreeTemplate.query.get_or_404(template_id)
     current_user = get_current_user()
@@ -105,6 +107,7 @@ def request_decree_otp(template_id):
 
 @decrees_bp.route('/<int:template_id>/activate', methods=['GET'])
 @login_required
+@module_required('decretos', 1)
 def activate_page(template_id):
     template = DecreeTemplate.query.get_or_404(template_id)
     current_user = get_current_user()
@@ -116,6 +119,7 @@ def activate_page(template_id):
 
 @decrees_bp.route('/<int:template_id>/activate', methods=['POST'])
 @login_required
+@module_required('decretos', 2)
 def activate(template_id):
     template = DecreeTemplate.query.get_or_404(template_id)
     current_user = get_current_user()
@@ -174,6 +178,7 @@ def activate(template_id):
 
 @decrees_bp.route('/create', methods=['GET', 'POST'])
 @login_required
+@module_required('decretos', 2)
 def create():
     current_user = get_current_user()
     if not (current_user and current_user.has_permission('create_decree')):
@@ -235,6 +240,7 @@ def create():
 # =============================================================================
 @decrees_bp.route('/<int:template_id>/edit', methods=['GET', 'POST'])
 @login_required
+@module_required('decretos', 2)
 def edit(template_id):
     current_user = get_current_user()
     if not (current_user and current_user.has_permission('edit_decree')):
@@ -293,6 +299,7 @@ def edit(template_id):
 # =============================================================================
 @decrees_bp.route('/<int:template_id>/toggle', methods=['POST'])
 @login_required
+@module_required('decretos', 2)
 def toggle(template_id):
     current_user = get_current_user()
     if not (current_user and current_user.role == 'ALCALDE'):
@@ -322,6 +329,7 @@ def toggle(template_id):
 # =============================================================================
 @decrees_bp.route('/<int:template_id>/delete', methods=['POST'])
 @login_required
+@module_required('decretos', 2)
 def delete(template_id):
     current_user = get_current_user()
     if not (current_user and current_user.has_permission('delete_decree')):

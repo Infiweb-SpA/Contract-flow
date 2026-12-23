@@ -61,6 +61,7 @@
                 {% if session.get('user_id') %}
                 <div class="flex items-center gap-4">
                     <!-- BUSCADOR GLOBAL OMNIPRESENTE -->
+                    {% if g.module_levels.get('contratos', 0) >= 1 %}
                     <div class="relative" id="global_search_container">
                         <div class="relative">
                             <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,6 +77,7 @@
                         <div id="global_search_dropdown" class="hidden absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 max-h-80 overflow-y-auto z-50">
                         </div>
                     </div>
+                    {% endif %}
 
                     <a href="{{ url_for('auth.profile') }}" class="flex items-center gap-2 text-sm font-medium text-white hover:text-white/80 transition">
                         <span class="w-8 h-8 rounded-full bg-white/15 border border-white/25 flex items-center justify-center text-xs font-bold flex-shrink-0">{{ (session.get('user_name') or 'U')[0] | upper }}</span>
@@ -97,21 +99,21 @@
             <!-- Fila 2: pestañas de navegación -->
             <div class="flex items-center gap-1 overflow-x-auto">
                 <a href="{{ url_for('dashboard.index') }}" class="nav-tab {{ 'is-active' if request.endpoint == 'dashboard.index' }}">Panel de Control</a>
-                {% if 'view_contract' in g.user_perms %}
+                {% if g.module_levels.get('requerimientos', 0) >= 1 %}
                 <a href="{{ url_for('expediente.requerimientos_list') }}"
                     class="nav-tab {{ 'is-active' if path.startswith('/expediente/requerimientos') }}"
                     title="Requerimientos">
                     Requerimientos
                 </a>
                 {% endif %}
-                {% if session.get('user_role') in ['FINANZAS_CONTROL', 'ADMIN_RRHH', 'ALCALDE', 'SUPERADMIN'] %}
+                {% if g.module_levels.get('presupuesto', 0) >= 1 %}
                 <a href="{{ url_for('expediente.presupuesto') }}"
                     class="nav-tab {{ 'is-active' if path.startswith('/expediente/presupuesto') }}"
                     title="Bolsa presupuestaria de honorarios">
                     Presupuesto
                 </a>
                 {% endif %}
-                {% if 'write_provider_documents' in g.user_perms or 'verify_provider_documents' in g.user_perms or 'view_contract' in g.user_perms %}
+                {% if g.module_levels.get('antecedentes', 0) >= 1 %}
                 <a href="{{ url_for('providers.antecedentes_list') }}"
                     class="nav-tab {{ 'is-active' if path.startswith('/providers') }}"
                     title="Antecedentes de prestadores">
@@ -119,7 +121,7 @@
                     Antecedentes
                 </a>
                 {% endif %}
-                {% if 'create_decree' in g.user_perms or 'edit_decree' in g.user_perms or 'delete_decree' in g.user_perms or 'sign_decree' in g.user_perms %}
+                {% if g.module_levels.get('decretos', 0) >= 1 %}
                 <a href="{{ url_for('decrees.index') }}"
                     class="nav-tab {{ 'is-active' if path.startswith('/decrees') }}"
                     title="Catálogo maestro de decretos anuales (VISTOS)">
@@ -127,7 +129,7 @@
                     Catálogo de Decretos
                 </a>
                 {% endif %}
-                {% if 'manage_roles' in g.user_perms %}
+                {% if g.module_levels.get('roles', 0) >= 1 %}
                 <a href="{{ url_for('admin.roles') }}"
                     class="nav-tab {{ 'is-active' if path.startswith('/admin/roles') }}"
                     title="Gestión de roles y permisos (RBAC)">
@@ -135,7 +137,7 @@
                     Roles y Permisos
                 </a>
                 {% endif %}
-                {% if 'manage_users' in g.user_perms %}
+                {% if g.module_levels.get('usuarios', 0) >= 1 %}
                 <a href="{{ url_for('admin.users') }}"
                     class="nav-tab {{ 'is-active' if path.startswith('/admin/users') }}"
                     title="Gestión de usuarios y contraseñas">
@@ -174,7 +176,7 @@
         {% if g.municipio_region %} &mdash; {{ g.municipio_region }}{% endif %}
     </footer>
 
-    {% if session.get('user_id') %}
+    {% if session.get('user_id') and g.module_levels.get('contratos', 0) >= 1 %}
     <script>
     // ═══════════════════════════════════════════════════════════════
     // BUSCADOR GLOBAL OMNIPRESENTE (Topbar + Ctrl+K)
