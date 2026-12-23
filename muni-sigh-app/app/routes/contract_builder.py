@@ -948,7 +948,7 @@ def request_contract_otp(contract_id):
         email = alcalde.email
         label = 'firma del Alcalde'
     elif signer_kind == 'PROVIDER':
-        if current_user.role != 'ADMIN_RRHH':
+        if current_user.role not in ('ADMIN_RRHH', 'ALCALDE'):
             return jsonify({'success': False, 'message': 'Sin permiso para firmar por el prestador.'}), 403
         provider = contract.provider
         if not provider or not provider.email:
@@ -1215,7 +1215,7 @@ def sign_mayor(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/sign-provider', methods=['POST'])
 @login_required
-@role_required('ADMIN_RRHH')
+@role_required('ADMIN_RRHH', 'ALCALDE')
 def sign_provider(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json(silent=True) or {}
@@ -1229,7 +1229,7 @@ def sign_provider(contract_id):
     current_user = get_current_user()
     if current_user is None:
         return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
-    if current_user.role != 'ADMIN_RRHH':
+    if current_user.role not in ('ADMIN_RRHH', 'ALCALDE'):
         return jsonify({'success': False, 'message': 'Sin permiso para firmar por el prestador.'}), 403
 
     provider = contract.provider
@@ -1330,8 +1330,25 @@ def sign_secretary(contract_id):
     if current_user.role != 'SECRETARIO_MUNICIPAL':
         return jsonify({'success': False, 'message': 'Sin permiso para firmar como Secretario.'}), 403
     # Orden forzado: Alcalde -> Secretario
+    # Alcalde opcional: también vale su firma estampada desde los decretos
+    # (la misma que usa el documento), sin registro OTP de Alcalde.
     if not ContractSignature.query.filter_by(contract_id=contract.id, signer_kind='MAYOR', is_valid=True).first():
-        return jsonify({'success': False, 'message': 'Se requiere la firma del Alcalde antes de la firma del Secretario.'}), 400
+        _stamped_mayor = bool(getattr(contract, 'mayor_signature', None))
+        if not _stamped_mayor:
+            for _d in contract.decrees:
+                _tid = getattr(_d, 'template_id', None)
+                if _tid:
+                    _tpl = DecreeTemplate.query.get(_tid)
+                    if _tpl and _tpl.is_active and _tpl.mayor_signature:
+                        _stamped_mayor = True
+                        break
+        if not _stamped_mayor:
+            _stamped_mayor = DecreeTemplate.query.filter(
+                DecreeTemplate.is_active.is_(True),
+                DecreeTemplate.mayor_signature.isnot(None),
+            ).first() is not None
+        if not _stamped_mayor:
+            return jsonify({'success': False, 'message': 'Se requiere la firma del Alcalde antes de la firma del Secretario.'}), 400
 
     secretary = User.query.filter_by(role='SECRETARIO_MUNICIPAL', is_active=1).first()
     if not secretary:

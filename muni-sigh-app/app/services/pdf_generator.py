@@ -124,10 +124,14 @@ def number_to_words_es(value):
 
 
 def _signature_options():
-    """Opciones de firma disponibles para el usuario en sesión (FASE 1.5).
+    """Opciones de firma disponibles para el usuario en sesión.
 
-    La visibilidad es solo UI: el servidor vuelve a validar rol, permiso
-    ``sign_*``, orden de firmas y OTP en cada endpoint de firma.
+    Flujo por orden: Prestador (asistida por RRHH o por el Alcalde, con el
+    prestador en físico; OTP a su correo) -> Alcalde (cuenta propia) ->
+    Secretario Municipal (cuenta propia). No hay firma genérica de
+    "Usuario": esa no cuenta como firma del prestador.
+    La visibilidad es solo UI: el servidor vuelve a validar rol del
+    firmante, orden de firmas y OTP en cada endpoint de firma.
     """
     options = {'user': False, 'alcalde': False, 'provider': False, 'secretary': False}
     try:
@@ -138,11 +142,8 @@ def _signature_options():
         user = get_current_user()
         if not user:
             return options
-        options['user'] = user.role in (
-            'ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE'
-        )
         options['alcalde'] = user.role == 'ALCALDE'
-        options['provider'] = user.role == 'ADMIN_RRHH'
+        options['provider'] = user.role in ('ADMIN_RRHH', 'ALCALDE')
         options['secretary'] = user.role == 'SECRETARIO_MUNICIPAL'
     except Exception:
         pass
