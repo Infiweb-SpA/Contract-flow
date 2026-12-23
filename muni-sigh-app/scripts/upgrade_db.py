@@ -27,6 +27,7 @@ MIGRATIONS = [
     'migrate_phase6_notification_events',
     'migrate_phase7_decree_signature',
     'migrate_provider_documents',
+    'migrate_provider_doc_categories',
     'migrate_requerimiento_observaciones',
     'migrate_subrogations',
     'migrate_visaciones',

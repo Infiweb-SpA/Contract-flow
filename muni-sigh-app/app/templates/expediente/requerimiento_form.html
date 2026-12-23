@@ -24,35 +24,34 @@
     </div>
     <div class="grid grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Plazo (meses){{ info('Duración estimada en meses del servicio.') }}</label>
-        <select name="plazo" class="w-full border border-gray-300 rounded-md px-3 py-2">
-          <option value="">— Seleccionar —</option>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Duración{{ info('Tipo de período del contrato. Semestral = 6 meses, Anual = 12 meses. Si es Mensual, selecciona la cantidad exacta de meses.') }}</label>
+        <select id="duracion" name="duracion" class="w-full border border-gray-300 rounded-md px-3 py-2">
+          <option value="Mensual">Mensual</option>
+          <option value="Semestral" selected>Semestral</option>
+          <option value="Anual">Anual</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Plazo (meses){{ info('Duración total en meses. Se define automáticamente según la duración (Semestral: 6, Anual: 12). Para Mensual, elige la cantidad exacta.') }}</label>
+        <input type="hidden" id="plazo_hidden" name="plazo" value="6 meses">
+        <select id="plazo_select" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed" disabled>
           {% for i in range(1, 13) %}
-          <option value="{{ i }} {{ 'mes' if i == 1 else 'meses' }}">{{ i }} {{ 'mes' if i == 1 else 'meses' }}</option>
+          <option value="{{ i }} {{ 'mes' if i == 1 else 'meses' }}" {% if i == 6 %}selected{% endif %}>{{ i }} {{ 'mes' if i == 1 else 'meses' }}</option>
           {% endfor %}
         </select>
       </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Monto estimado{{ info('Monto estimado del servicio; los puntos de miles se agregan automáticamente.') }}</label>
         <input type="text" inputmode="numeric" name="monto_estimado" class="w-full border border-gray-300 rounded-md px-3 py-2" placeholder="0">
       </div>
-    </div>
-    <div class="grid grid-cols-2 gap-4">
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de monto{{ info('Indica si el monto es sueldo bruto o líquido.') }}</label>
         <select name="tipo_monto" class="w-full border border-gray-300 rounded-md px-3 py-2">
           <option value="">— Seleccionar —</option>
           <option value="Sueldo bruto">Sueldo bruto</option>
           <option value="Sueldo liquido">Sueldo líquido</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Duración{{ info('Duración del contrato o servicio.') }}</label>
-        <select name="duracion" class="w-full border border-gray-300 rounded-md px-3 py-2">
-          <option value="">— Seleccionar —</option>
-          <option value="Mensual">Mensual</option>
-          <option value="Semestral">Semestral</option>
-          <option value="Anual">Anual</option>
         </select>
       </div>
     </div>
@@ -71,14 +70,58 @@
   </form>
   <script>
     (function () {
+      // Formato miles para monto estimado
       var input = document.querySelector('input[name="monto_estimado"]');
-      if (!input) return;
-      function soloDigitos(s) { return (s || '').replace(/\D/g, ''); }
-      function conPuntos(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-      input.addEventListener('input', function () {
-        var d = soloDigitos(input.value);
-        input.value = d ? conPuntos(d) : '';
-      });
+      if (input) {
+        function soloDigitos(s) { return (s || '').replace(/\D/g, ''); }
+        function conPuntos(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+        input.addEventListener('input', function () {
+          var d = soloDigitos(input.value);
+          input.value = d ? conPuntos(d) : '';
+        });
+      }
+
+      // Duración -> Plazo (meses): Semestral=6, Anual=12, Mensual=selección libre
+      var duracion = document.getElementById('duracion');
+      var plazoSelect = document.getElementById('plazo_select');
+      var plazoHidden = document.getElementById('plazo_hidden');
+      if (!duracion || !plazoSelect || !plazoHidden) return;
+
+      function setPlazoMeses(meses) {
+        var val = meses + ' ' + (meses === 1 ? 'mes' : 'meses');
+        for (var i = 0; i < plazoSelect.options.length; i++) {
+          if (plazoSelect.options[i].value === val) {
+            plazoSelect.selectedIndex = i;
+            break;
+          }
+        }
+        plazoHidden.value = val;
+      }
+
+      function syncPlazo() {
+        var d = duracion.value;
+        if (d === 'Semestral' || d === 'Anual') {
+          var meses = d === 'Anual' ? 12 : 6;
+          setPlazoMeses(meses);
+          plazoSelect.disabled = true;
+          plazoSelect.classList.add('bg-gray-100', 'text-gray-600', 'cursor-not-allowed');
+          plazoSelect.classList.remove('bg-white');
+          plazoSelect.removeAttribute('name');
+          plazoHidden.disabled = false;
+          plazoHidden.setAttribute('name', 'plazo');
+        } else {
+          // Mensual (u otro): selección manual
+          plazoSelect.disabled = false;
+          plazoSelect.classList.remove('bg-gray-100', 'text-gray-600', 'cursor-not-allowed');
+          plazoSelect.classList.add('bg-white');
+          plazoSelect.setAttribute('name', 'plazo');
+          plazoHidden.disabled = true;
+          plazoHidden.removeAttribute('name');
+        }
+      }
+
+      duracion.addEventListener('change', syncPlazo);
+      syncPlazo();
     })();
   </script>
 </div>

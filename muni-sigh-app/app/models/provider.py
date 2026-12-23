@@ -18,6 +18,20 @@ PROVIDER_DOC_TYPES = [
 # Kit mínimo para contratación express
 EXPRESS_KIT = {'CEDULA', 'DJ_INHABILIDADES', 'TITULO_EXPERTO'}
 
+# Metadata por tipo: (category, sort_order, has_issue_date, has_expiry_date)
+# category: OBLIGATORIO | PERSONAL_LABORAL | PREVISIONAL_SALUD | OTRO
+PROVIDER_DOC_META = {
+    'CEDULA':                         ('OBLIGATORIO',       10, 1, 1),
+    'DJ_INHABILIDADES':               ('OBLIGATORIO',       20, 1, 0),
+    'TITULO_EXPERTO':                 ('OBLIGATORIO',       30, 1, 0),
+    'CV':                             ('PERSONAL_LABORAL',  40, 0, 0),
+    'ANTECEDENTES_FINES_ESPECIALES':  ('PERSONAL_LABORAL',  50, 1, 1),
+    'SITUACION_MILITAR':              ('PERSONAL_LABORAL',  60, 1, 0),
+    'AFP':                            ('PREVISIONAL_SALUD', 70, 1, 1),
+    'SALUD':                          ('PREVISIONAL_SALUD', 80, 1, 1),
+    'OTRO':                           ('OTRO',              90, 1, 1),
+}
+
 
 def kit_express_ok(provider_id):
     docs = ProviderDocument.query.filter_by(provider_id=provider_id).all()
@@ -30,6 +44,16 @@ def kit_express_ok(provider_id):
     return (len(missing) == 0, missing)
 
 
+# Categorías para checklist de antecedentes
+DOC_CATEGORY_LABELS = {
+    'OBLIGATORIO': 'Obligatorios (kit mínimo express)',
+    'PERSONAL_LABORAL': 'Personales y laborales',
+    'PREVISIONAL_SALUD': 'Previsionales y salud',
+    'OTRO': 'Otros',
+}
+DOC_CATEGORY_ORDER = ['OBLIGATORIO', 'PERSONAL_LABORAL', 'PREVISIONAL_SALUD', 'OTRO']
+
+
 class ProviderDocumentType(db.Model):
     __tablename__ = 'provider_document_types'
 
@@ -38,7 +62,15 @@ class ProviderDocumentType(db.Model):
     label = db.Column(db.String(150), nullable=False)
     is_required_express = db.Column(db.Integer, nullable=False, default=0)
     is_active = db.Column(db.Integer, nullable=False, default=1)
+    category = db.Column(db.String(40), nullable=False, default='OTRO')
+    sort_order = db.Column(db.Integer, nullable=False, default=100)
+    has_issue_date = db.Column(db.Integer, nullable=False, default=1)
+    has_expiry_date = db.Column(db.Integer, nullable=False, default=1)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    @property
+    def category_label(self):
+        return DOC_CATEGORY_LABELS.get(self.category or 'OTRO', self.category or 'Otros')
 
 
 class ProviderDocument(db.Model):
