@@ -421,6 +421,19 @@ def create():
                 hours_weekly = None
                 total_amount_words = None
 
+            # ── Sincronizar domicilio/comuna editados en el contrato con la ficha ──
+            provider = None
+            if provider_id and str(provider_id).isdigit():
+                provider = ServiceProvider.query.get(int(provider_id))
+            provider_profile_updated = False
+            if provider and current_user and current_user.has_permission('write_provider_data'):
+                if provider_address != ((provider.address or '').strip() or None):
+                    provider.address = provider_address
+                    provider_profile_updated = True
+                if provider_comuna != ((provider.comuna or '').strip() or None):
+                    provider.comuna = provider_comuna
+                    provider_profile_updated = True
+
             new_contract = Contract(
                 provider_id=provider_id,
                 department_id=department_id,
@@ -480,6 +493,13 @@ def create():
                 entity_id=new_contract.id,
                 payload={'contract_number': contract_number, 'provider_id': provider_id}
             )
+            if provider_profile_updated:
+                log_action(
+                    action='PROVIDER_UPDATE',
+                    entity_type='service_provider',
+                    entity_id=provider.id,
+                    payload={'rut': provider.rut, 'origen': 'contract_create', 'contract_id': new_contract.id}
+                )
             if tpl_count or manual_count:
                 log_action(
                     action='CONTRACT_DECREE_UPDATE',
@@ -729,9 +749,22 @@ def edit(contract_id):
                 contract.cost_center = request.form.get('cost_center', '').strip() or None
 
             _can_provider = _cu and _cu.has_permission('write_provider_data')
+            provider_profile_updated = False
             if _can_provider:
-                contract.provider_address = request.form.get('provider_address', '').strip() or None
-                contract.provider_comuna = request.form.get('provider_comuna', '').strip() or None
+                _old_address = (contract.provider_address or '').strip() or None
+                _old_comuna = (contract.provider_comuna or '').strip() or None
+                _new_address = request.form.get('provider_address', '').strip() or None
+                _new_comuna = request.form.get('provider_comuna', '').strip() or None
+                contract.provider_address = _new_address
+                contract.provider_comuna = _new_comuna
+                _provider = contract.provider
+                if _provider:
+                    if _new_address != _old_address:
+                        _provider.address = _new_address
+                        provider_profile_updated = True
+                    if _new_comuna != _old_comuna:
+                        _provider.comuna = _new_comuna
+                        provider_profile_updated = True
                 try:
                     contract.hours_weekly = int(request.form.get('hours_weekly')) or None
                 except (TypeError, ValueError):
@@ -779,6 +812,13 @@ def edit(contract_id):
             db.session.commit()
             _report_write_denied(denied_fields, contract.id, 'edit')
             log_action('CONTRACT_UPDATE', 'contract', contract.id, {'contract_number': contract.contract_number})
+            if provider_profile_updated and contract.provider:
+                log_action(
+                    action='PROVIDER_UPDATE',
+                    entity_type='service_provider',
+                    entity_id=contract.provider.id,
+                    payload={'rut': contract.provider.rut, 'origen': 'contract_edit', 'contract_id': contract.id}
+                )
             if tpl_count or manual_count:
                 log_action(
                     action='CONTRACT_DECREE_UPDATE',
@@ -1706,9 +1746,11 @@ def api_preview():
                 provider_rut = provider.rut
                 provider_profession = provider.profession_or_trade or ''
                 provider_nationality = provider.nationality or ''
-                # Domicilio desde la ficha si el formulario no lo definió
+                # Domicilio y comuna desde la ficha si el formulario no los definió
                 if not provider_address:
                     provider_address = provider.address or ''
+                if not provider_comuna:
+                    provider_comuna = provider.comuna or ''
 
         if data.get('department_id'):
             dept = Department.query.get(data['department_id'])
@@ -2168,6 +2210,9 @@ def search_provider():
             'email': p.email or '',
             'phone': p.phone or '',
             'address': p.address or '',
+            'comuna': p.comuna or '',
+            'email': p.email or '',
+            'phone': p.phone or '',
             'profession_or_trade': p.profession_or_trade or ''
         })
 
@@ -2189,6 +2234,9 @@ def api_provider_detail(provider_id):
             'account_type': provider.account_type or '',
             'account_number': provider.account_number or '',
             'address': provider.address or '',
+            'comuna': provider.comuna or '',
+            'email': provider.email or '',
+            'phone': provider.phone or '',
         }
     })
 
@@ -2219,6 +2267,7 @@ def quick_add_provider():
             email=data.get('email', '').strip(),
             phone=data.get('phone', '').strip(),
             address=data.get('address', '').strip(),
+            comuna=(data.get('comuna') or '').strip() or None,
             profession_or_trade=data.get('profession_or_trade', '').strip(),
             nationality=data.get('nationality', 'Chilena').strip(),
             civil_status=data.get('civil_status', '').strip(),

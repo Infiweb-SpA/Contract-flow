@@ -269,6 +269,8 @@ def _build_preview_context(contract):
     if contract_address:
         provider_address = contract_address
     provider_comuna = _get(contract, 'provider_comuna', '')
+    if not provider_comuna and provider:
+        provider_comuna = _get(provider, 'comuna', '')
     try:
         hours_weekly = int(_get(contract, 'hours_weekly', None) or 0) or None
     except (TypeError, ValueError):

@@ -1093,9 +1093,15 @@
                             <input type="text" id="m_phone" placeholder="+56 9 1234 5678" class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm input-institucional placeholder:text-slate-400">
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Domicilio</label>
-                        <input type="text" id="m_address" placeholder="Calle, número, comuna" class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm input-institucional placeholder:text-slate-400">
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Domicilio</label>
+                            <input type="text" id="m_address" placeholder="Ej: Segundo Nahuelcura 1234" class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm input-institucional placeholder:text-slate-400">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Comuna</label>
+                            <input type="text" id="m_comuna" placeholder="Ej: Cunco" class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm input-institucional placeholder:text-slate-400">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1195,10 +1201,11 @@ const CAN_WRITE = {
 // ═══════════════════════════════════════════════════════════════════════
 let selectedProviderExtended = {
     profession_or_trade: '', nationality: '', civil_status: '', birth_date: '',
-    bank_name: '', account_type: '', account_number: ''
+    bank_name: '', account_type: '', account_number: '', address: '', comuna: '',
+    email: '', phone: ''
 };
 
-const API_PROVIDER_DETAIL_URL = "{{ url_for('contract_builder.api_provider_detail', provider_id=0) }}".replace('/0', '/');
+const API_PROVIDER_DETAIL_URL = "{{ url_for('contract_builder.api_provider_detail', provider_id=0) }}".replace('/0/detail', '/');
 const API_OCR_EXTRACT_URL = "{{ url_for('contract_builder.api_ocr_extract') }}";
 const API_OCR_CANCEL_URL = "{{ url_for('contract_builder.api_ocr_cancel') }}";
 const API_OCR_PROGRESS_URL = "{{ url_for('contract_builder.api_ocr_progress') }}";
@@ -2055,10 +2062,10 @@ function getPaymentModalityText(code) {
 // ═══════════════════════════════════════════════════════════════════════
 function fetchProviderExtendedData(providerId) {
     if (!providerId) {
-        selectedProviderExtended = { profession_or_trade: '', nationality: '', civil_status: '', birth_date: '', bank_name: '', account_type: '', account_number: '', address: '' };
+        selectedProviderExtended = { profession_or_trade: '', nationality: '', civil_status: '', birth_date: '', bank_name: '', account_type: '', account_number: '', address: '', comuna: '', email: '', phone: '' };
         return Promise.resolve(selectedProviderExtended);
     }
-    const url = API_PROVIDER_DETAIL_URL.replace('__ID__', providerId);
+    const url = API_PROVIDER_DETAIL_URL + providerId + '/detail';
     return fetch(url)
         .then(res => res.json())
         .then(data => {
@@ -2071,7 +2078,10 @@ function fetchProviderExtendedData(providerId) {
                     bank_name: data.provider.bank_name || '',
                     account_type: data.provider.account_type || '',
                     account_number: data.provider.account_number || '',
-                    address: data.provider.address || ''
+                    address: data.provider.address || '',
+                    comuna: data.provider.comuna || '',
+                    email: data.provider.email || '',
+                    phone: data.provider.phone || ''
                 };
             }
             return selectedProviderExtended;
@@ -2084,24 +2094,32 @@ function fetchProviderExtendedData(providerId) {
  * No sobreescribe si el usuario editó manualmente el campo.
  */
 function applyProviderAddress(extended) {
-    const input = document.getElementById('provider_address');
-    if (!input) return;
-    const manual = input.dataset.manual === 'true';
-    if (!manual && extended && extended.address) {
-        input.value = extended.address;
-        schedulePreview();
+    if (!extended) return;
+    let filled = false;
+    const addressInput = document.getElementById('provider_address');
+    if (addressInput && extended.address && addressInput.dataset.manual !== 'true') {
+        addressInput.value = extended.address;
+        filled = true;
     }
+    const comunaInput = document.getElementById('provider_comuna');
+    if (comunaInput && extended.comuna && comunaInput.dataset.manual !== 'true') {
+        comunaInput.value = extended.comuna;
+        filled = true;
+    }
+    if (filled) schedulePreview();
 }
 
 // Detecta edición manual para no pisar el dato del usuario en futuros autofills.
 (function () {
-    const input = document.getElementById('provider_address');
-    if (!input) return;
-    input.addEventListener('input', () => {
-        if (input.value.trim() && input.dataset.lastFill !== input.value) {
-            input.dataset.manual = 'true';
-        }
-        if (!input.value.trim()) input.dataset.manual = 'false';
+    ['provider_address', 'provider_comuna'].forEach(function (id) {
+        const input = document.getElementById(id);
+        if (!input) return;
+        input.addEventListener('input', () => {
+            if (input.value.trim() && input.dataset.lastFill !== input.value) {
+                input.dataset.manual = 'true';
+            }
+            if (!input.value.trim()) input.dataset.manual = 'false';
+        });
     });
 })();
 
@@ -2327,7 +2345,7 @@ attachPreviewListeners();
 document.getElementById('provider_select').addEventListener('change', function() {
     const providerId = this.value;
     if (!providerId) {
-        selectedProviderExtended = { profession_or_trade: '', nationality: '', civil_status: '', birth_date: '', bank_name: '', account_type: '', account_number: '', address: '' };
+        selectedProviderExtended = { profession_or_trade: '', nationality: '', civil_status: '', birth_date: '', bank_name: '', account_type: '', account_number: '', address: '', comuna: '', email: '', phone: '' };
         schedulePreview(); return;
     }
     fetchProviderExtendedData(providerId).then((extended) => {
@@ -2496,7 +2514,8 @@ function saveQuickProvider() {
         bank_name: document.getElementById('m_bank_name').value,
         account_type: document.getElementById('m_account_type').value,
         account_number: document.getElementById('m_account_number').value,
-        address: document.getElementById('m_address').value
+        address: document.getElementById('m_address').value,
+        comuna: document.getElementById('m_comuna').value
     };
 
     fetch("{{ url_for('contract_builder.quick_add_provider') }}", {
@@ -2515,7 +2534,7 @@ function saveQuickProvider() {
             toggleProviderModal(false);
 
             ['m_rut','m_first_name','m_paternal_last_name','m_maternal_last_name','m_email','m_phone',
-             'm_profession_or_trade','m_birth_date','m_account_number','m_address'].forEach(id => { document.getElementById(id).value = ''; });
+             'm_profession_or_trade','m_birth_date','m_account_number','m_address','m_comuna'].forEach(id => { document.getElementById(id).value = ''; });
             ['m_civil_status','m_bank_name','m_account_type'].forEach(id => { document.getElementById(id).selectedIndex = 0; });
             document.getElementById('m_nationality').value = 'Chilena';
 
@@ -2527,7 +2546,10 @@ function saveQuickProvider() {
                 bank_name: data.bank_name,
                 account_type: data.account_type,
                 account_number: data.account_number,
-                address: data.address
+                address: data.address,
+                comuna: data.comuna || '',
+                email: data.email || '',
+                phone: data.phone || ''
             };
 
             select.dispatchEvent(new Event('change'));

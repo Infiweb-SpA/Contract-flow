@@ -106,7 +106,8 @@ class ServiceProvider(db.Model):
     maternal_last_name = db.Column(db.String(100), nullable=True)
     email = db.Column(db.String(120), nullable=True)
     phone = db.Column(db.String(50), nullable=True)
-    address = db.Column(db.Text, nullable=True)
+    address = db.Column(db.Text, nullable=True)  # Domicilio: calle y número
+    comuna = db.Column(db.String(100), nullable=True)  # Comuna del domicilio
 
     # ── Nuevos campos personales (Contrato Freire) ──
     profession_or_trade = db.Column(db.String(150), nullable=True)   # "Fonoaudiología"

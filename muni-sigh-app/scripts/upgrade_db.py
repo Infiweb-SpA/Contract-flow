@@ -33,6 +33,7 @@ MIGRATIONS = [
     'migrate_visaciones',
     'migrate_bolsa_presupuestaria',
     'migrate_early_termination',
+    'migrate_provider_comuna',
 ]
 
 def main():
