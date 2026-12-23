@@ -310,16 +310,11 @@
                     <div class="stepper-line"></div>
                     <div class="absolute left-0 top-0 w-8 h-8 rounded-full bg-[#0f265c] text-white flex items-center justify-center text-xs font-bold shadow-sm z-10 ring-4 ring-slate-50">2</div>
                     <div class="section-card bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white flex justify-between items-center">
+                        <div class="px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
                             <div>
                                 <h2 class="text-xs font-bold text-[#0f265c] uppercase tracking-wider">Decretos y Antecedentes Previos (VISTOS)</h2>
                                 <p class="text-[11px] text-slate-400 mt-0.5">Decretos fijos del año municipal y antecedentes específicos del prestador</p>
                             </div>
-                            <button type="button" onclick="addDecreeRow()"
-                                class="bg-[#1e3a8a] hover:bg-[#0f265c] text-white text-[11px] font-semibold px-3 py-2 rounded-md shadow-sm transition-all active:scale-95 flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                Agregar Decreto Manual
-                            </button>
                         </div>
                         <div class="p-5 space-y-5">
 
@@ -356,18 +351,20 @@
                                     </div>
                                     {% endif %}
                                 </div>
+                                <p class="microcopy mt-2">Los decretos y fichas específicas del prestador se seleccionan desde el banco de decretos. La creación manual está deshabilitada.</p>
                             </div>
 
-                            <!-- ── Decretos/Fichas específicos del prestador ── -->
-                            {% if not g.can_write('vistos') %}<fieldset disabled class="opacity-60">{% endif %}
+                            <!-- ── Decretos/Fichas específicos del prestador (solo lectura, registros previos) ── -->
+                            {% set manual_decrees = (contract.decrees | selectattr('origin', 'equalto', 'MANUAL') | list) if contract.decrees else [] %}
+                            {% if manual_decrees %}
                             <div>
-                                <p class="subsection-label">Decretos y Fichas Específicas del Prestador {% if not g.can_write('vistos') %}<span class="text-[10px] text-slate-400 font-normal">(solo lectura para su rol)</span>{% endif %}</p>
+                                <p class="subsection-label">Decretos y Fichas Específicas del Prestador <span class="text-[10px] text-slate-400 font-normal">(solo lectura)</span></p>
                                 <div id="decrees_container" class="space-y-3">
-                                    <!-- filas dinámicas via addDecreeRow() (renderizadas en init) -->
+                                    <!-- registros manuales previos al banco de decretos; se muestran deshabilitados -->
                                 </div>
-                                <p class="microcopy mt-3">Añada decretos anteriores del prestador, fichas de ingreso de RRHH u otros antecedentes registrados para este contrato.</p>
+                                <p class="microcopy mt-3">Estos antecedentes fueron registrados antes de implementar el banco de decretos. No es posible agregar nuevos decretos manuales.</p>
                             </div>
-                            {% if not g.can_write('vistos') %}</fieldset>{% endif %}
+                            {% endif %}
 
                             <!-- ── Firmas del Decreto Alcaldicio (FASE 1.4) ── -->
                             <!-- Las rúbricas NO se dibujan aquí: se capturan con OTP en la vista previa del contrato. -->
@@ -1364,21 +1361,7 @@ function autofillForm(parsed, providerMatch, deptMatch) {
         attachPreviewListeners();
     }
 
-    // ── Decretos y Antecedentes Previos (VISTOS) detectados por OCR ──
-    if (parsed.decrees && parsed.decrees.length > 0) {
-        const decContainer = document.getElementById('decrees_container');
-        if (decContainer) {
-            decContainer.innerHTML = '';
-            parsed.decrees.forEach((dec) => {
-                addDecreeRow({
-                    decree_type: dec.decree_type,
-                    decree_number: dec.decree_number,
-                    decree_date: dec.decree_date,
-                    description: dec.description
-                });
-            });
-        }
-    }
+    // Los decretos detectados por OCR no se crean manualmente; se seleccionan del banco de decretos.
 }
 
 function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
@@ -1410,7 +1393,7 @@ const API_DECREE_TEMPLATES_URL = "{{ url_for('contract_builder.api_decree_templa
 const MUNI_NAME = {{ g.municipio_nombre | tojson }};
 const MUNI_CITY = {{ (g.municipio_nombre | replace('Ilustre ', '') | replace('Municipalidad de ', '') | replace('municipalidad de ', '')) | tojson }};
 
-function addDecreeRow(data) {
+function addDecreeRow(data, readOnly) {
     // data: {decree_type, decree_number, decree_date, description} (opcional)
     data = data || {};
     const container = document.getElementById('decrees_container');
@@ -1440,6 +1423,14 @@ function addDecreeRow(data) {
     container.appendChild(row);
 
     if (data.decree_type) row.querySelector('.decree-type-select').value = data.decree_type;
+    if (readOnly) {
+        row.querySelectorAll('select, input, textarea, button').forEach((ctrl) => {
+            ctrl.disabled = true;
+            if (ctrl.tagName === 'BUTTON') ctrl.classList.add('hidden');
+        });
+        row.classList.add('opacity-70');
+        row.classList.remove('group');
+    }
     reindexDecrees();
     attachPreviewListeners();
     schedulePreview();
@@ -2323,8 +2314,8 @@ if (initialProviderId) {
     {% endfor %}
     ];
     const container = document.getElementById('decrees_container');
-    if (container && (existing.length > 0 || container.children.length === 0)) {
-        existing.forEach((dec) => addDecreeRow(dec));
+    if (container && existing.length > 0 && container.children.length === 0) {
+        existing.forEach((dec) => addDecreeRow(dec, true));
     }
     refreshDecreeTemplates();
     updateDecreePreview();

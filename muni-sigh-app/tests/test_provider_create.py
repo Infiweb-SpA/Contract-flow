@@ -63,6 +63,14 @@ def test_email_obligatorio(app, client, login_as, no_csrf):
     assert ServiceProvider.query.filter_by(rut=VALID_RUT).first() is None
 
 
+def test_rut_con_formato_es_normalizado_y_detecta_duplicado(app, client, login_as, no_csrf):
+    login_as('ADMIN_RRHH')
+    client.post('/providers/nuevo', data=_provider_payload(rut='11.111.111-1'))
+    client.post('/providers/nuevo', data=_provider_payload(rut='11.111.111-1', email='otro@test.local'))
+
+    assert ServiceProvider.query.filter_by(rut=VALID_RUT).count() == 1
+
+
 def test_rut_invalido_es_rechazado(app, client, login_as, no_csrf):
     login_as('ADMIN_RRHH')
     client.post('/providers/nuevo', data=_provider_payload(rut='12.345.678-0'))

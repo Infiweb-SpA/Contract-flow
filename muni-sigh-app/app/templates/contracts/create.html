@@ -403,15 +403,24 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="text-xs font-semibold text-slate-700 uppercase tracking-wide">Requerimiento autorizado (opcional)</label>
-                                <select name="requerimiento_id" id="requerimiento_select"
-                                    class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-white input-institucional">
-                                    <option value="">— Sin requerimiento —</option>
+                                <label class="text-xs font-semibold text-slate-700 uppercase tracking-wide">Requerimiento Autorizado <span class="text-red-500">*</span></label>
+                                <select name="requerimiento_id" id="requerimiento_select" required
+                                    class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-white input-institucional cursor-pointer">
+                                    <option value="">— Seleccione un requerimiento —</option>
                                     {% for r in requerimientos_autorizados %}
-                                    <option value="{{ r.id }}">#{{ r.id }} — {{ (r.cometido or '')[:60] }} ({{ r.department.code if r.department else '' }})</option>
+                                    <option value="{{ r.id }}"
+                                        data-monto="{{ r.monto_estimado if r.monto_estimado is not none else '' }}"
+                                        data-plazo="{{ r.plazo or '' }}"
+                                        data-duracion="{{ r.duracion or '' }}"
+                                        data-tipo-monto="{{ r.tipo_monto or '' }}">#{{ r.id }} — {{ (r.cometido or '')[:60] }} ({{ r.department.code if r.department else '' }})</option>
                                     {% endfor %}
                                 </select>
-                                <p class="microcopy mt-1.5">Solo se listan requerimientos en estado AUTORIZADO.</p>
+                                <p class="microcopy mt-1.5">Solo se listan requerimientos en estado AUTORIZADO. Los montos y la vigencia se completan automáticamente desde el requerimiento seleccionado.</p>
+                                <div id="req_required_alert" role="alert"
+                                    class="mt-2 flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 hidden">
+                                    <svg class="w-3.5 h-3.5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                                    <span>Se requiere un requerimiento autorizado asociado para crear el contrato. Seleccione uno para continuar.</span>
+                                </div>
                             </div>
 
                             <!-- ── Datos para el Decreto Alcaldicio (domicilio prestador) ── -->
@@ -448,16 +457,11 @@
                     <div class="stepper-line"></div>
                     <div class="absolute left-0 top-0 w-8 h-8 rounded-full bg-[#0f265c] text-white flex items-center justify-center text-xs font-bold shadow-sm z-10 ring-4 ring-slate-50">2</div>
                     <div class="section-card bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white flex justify-between items-center">
+                        <div class="px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
                             <div>
                                 <h2 class="text-xs font-bold text-[#4A2E1B] uppercase tracking-wider">Decretos y Antecedentes Previos (VISTOS)</h2>
                                 <p class="text-[11px] text-slate-400 mt-0.5">Decretos fijos del año municipal y antecedentes específicos del prestador</p>
                             </div>
-                            <button type="button" onclick="addDecreeRow()"
-                                class="bg-[#1e3a8a] hover:bg-[#0f265c] text-white text-[11px] font-semibold px-3 py-2 rounded-md shadow-sm transition-all active:scale-95 flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                Agregar Decreto Manual
-                            </button>
                         </div>
                         <div class="p-5 space-y-5">
 
@@ -493,17 +497,7 @@
                                     </div>
                                     {% endif %}
                                 </div>
-                            </div>
-
-                            <!-- ── Decretos/Fichas específicos del prestador ── -->
-                            <div>
-                                <p class="subsection-label">Decretos y Fichas Específicas del Prestador {% if not g.can_write('vistos') %}<span class="text-[10px] text-slate-400 font-normal">(solo lectura para su rol)</span>{% endif %}</p>
-                                {% if not g.can_write('vistos') %}<fieldset disabled class="opacity-60">{% endif %}
-                                <div id="decrees_container" class="space-y-3">
-                                    <!-- filas dinámicas via addDecreeRow() -->
-                                </div>
-                                {% if not g.can_write('vistos') %}</fieldset>{% endif %}
-                                <p class="microcopy mt-3">Añada decretos anteriores del prestador, fichas de ingreso de RRHH u otros antecedentes. También se precargan automáticamente desde el OCR de contratos escaneados.</p>
+                                <p class="microcopy mt-2">Los decretos y fichas específicas del prestador se seleccionan desde el banco de decretos. La creación manual está deshabilitada.</p>
                             </div>
 
                             <!-- ── Firmas del Decreto Alcaldicio (FASE 1.4) ── -->
@@ -1684,24 +1678,12 @@ function autofillForm(parsed, providerMatch, deptMatch) {
         attachPreviewListeners();
     }
 
-    // ── Decretos y Antecedentes Previos (VISTOS) detectados por OCR ──
+    // Los decretos detectados por OCR no se crean manualmente; se seleccionan del banco de decretos.
     if (parsed.decrees && parsed.decrees.length > 0) {
-        const decContainer = document.getElementById('decrees_container');
-        if (decContainer) {
-            decContainer.innerHTML = '';
-            parsed.decrees.forEach((dec) => {
-                addDecreeRow({
-                    decree_type: dec.decree_type,
-                    decree_number: dec.decree_number,
-                    decree_date: dec.decree_date,
-                    description: dec.description
-                });
-            });
-        }
         const hint = document.getElementById('ocr_decree_hint');
         if (hint) {
-            hint.textContent = '✅ ' + parsed.decrees.length + ' decretos/antecedentes (VISTOS) extraídos automáticamente. Revíselos en el paso 2.';
-            hint.className = 'mt-2 text-[11px] text-green-700 bg-green-50 px-2.5 py-1.5 rounded-md border border-green-200';
+            hint.textContent = 'ℹ️ ' + parsed.decrees.length + ' decretos/antecedentes detectados. Seleccione los que correspondan desde el banco de decretos en el paso 2.';
+            hint.className = 'mt-2 text-[11px] text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-md border border-blue-200';
         }
     }
 }
@@ -1711,10 +1693,6 @@ function escapeHtml(text) { const div = document.createElement('div'); div.textC
 // ═══════════════════════════════════════════════════════════════════════
 // DECRETOS Y ANTECEDENTES PREVIOS (VISTOS)
 // ═══════════════════════════════════════════════════════════════════════
-const DECREE_TYPE_OPTIONS = {{ decree_type_options | tojson }};
-const DECREE_TYPE_OPTIONS_HTML = Object.entries(DECREE_TYPE_OPTIONS)
-    .map(([code, label]) => '<option value="' + code + '">' + label + '</option>')
-    .join('');
 
 // Antecedentes institucionales FIJOS (estructura Cunco, página 1 del decreto).
 // NO son seleccionables en el paso 2: se inyectan fijados aquí y en el PDF.
@@ -1735,54 +1713,7 @@ const API_DECREE_TEMPLATES_URL = "{{ url_for('contract_builder.api_decree_templa
 const MUNI_NAME = {{ g.municipio_nombre | tojson }};
 const MUNI_CITY = {{ (g.municipio_nombre | replace('Ilustre ', '') | replace('Municipalidad de ', '') | replace('municipalidad de ', '')) | tojson }};
 
-function addDecreeRow(data) {
-    // data: {decree_type, decree_number, decree_date, description} (opcional)
-    data = data || {};
-    const container = document.getElementById('decrees_container');
-    if (!container) return;
-
-    const row = document.createElement('div');
-    row.className = 'decree-row bg-white border border-slate-200 rounded-md px-3 py-2.5 shadow-sm group';
-    row.innerHTML =
-        '<div class="flex flex-wrap items-center gap-2">'
-        + '<span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center decree-index-label">1</span>'
-        + '<select name="decree_type[]" class="decree-type-select flex-shrink-0 border border-slate-200 rounded-md text-[11px] bg-slate-50 px-2 py-1.5 text-slate-600">'
-        + DECREE_TYPE_OPTIONS_HTML
-        + '</select>'
-        + '<input type="text" name="decree_number[]" value="' + escapeHtml(data.decree_number || '') + '" placeholder="N° Decreto"'
-        + ' class="w-32 flex-shrink-0 border border-slate-200 rounded-md text-xs px-2 py-1.5 text-slate-600 placeholder:text-slate-300">'
-        + '<input type="date" name="decree_date[]" value="' + escapeHtml(data.decree_date || '') + '"'
-        + ' class="w-36 flex-shrink-0 border border-slate-200 rounded-md text-xs px-2 py-1.5 text-slate-500">'
-        + '<button type="button" onclick="removeDecreeRow(this)"'
-        + ' class="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-auto w-6 h-6 rounded-md bg-red-50 text-red-500 hover:bg-red-100 hover:text-red-700 flex items-center justify-center text-xs font-bold">'
-        + '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>'
-        + '</button>'
-        + '</div>'
-        + '<textarea name="decree_description[]" rows="2" placeholder="Texto completo del VISTO (ej: El Decreto Exento N° 3.580 de fecha 11 de diciembre de 2025...) "'
-        + ' class="mt-2 w-full border border-slate-200 rounded-md text-xs px-2.5 py-2 text-slate-700 placeholder:text-slate-300 resize-y">'
-        + escapeHtml(data.description || '')
-        + '</textarea>';
-    container.appendChild(row);
-
-    if (data.decree_type) row.querySelector('.decree-type-select').value = data.decree_type;
-    reindexDecrees();
-    attachPreviewListeners();
-    schedulePreview();
-    return row;
-}
-
-function removeDecreeRow(btn) {
-    const row = btn.closest('.decree-row');
-    if (row) { row.remove(); reindexDecrees(); schedulePreview(); }
-}
-
-function reindexDecrees() {
-    const container = document.getElementById('decrees_container');
-    if (!container) return;
-    container.querySelectorAll('.decree-index-label').forEach((badge, i) => { badge.textContent = i + 1; });
-}
-
-/** Recolecta los VISTOS (plantillas marcadas + filas manuales) para la vista previa. */
+/** Recolecta los VISTOS (banco de decretos del año) para la vista previa. */
 function getDecreesForPreview() {
     const decrees = [];
 
@@ -1795,18 +1726,6 @@ function getDecreesForPreview() {
             mayor_signature: cb.getAttribute('data-mayor-signature') || ''
         });
     });
-
-    const container = document.getElementById('decrees_container');
-    if (container) {
-        container.querySelectorAll('.decree-row').forEach((row) => {
-            const desc = row.querySelector('textarea[name="decree_description[]"]');
-            const num = row.querySelector('input[name="decree_number[]"]');
-            const date = row.querySelector('input[name="decree_date[]"]');
-            if (desc && desc.value.trim()) {
-                decrees.push({ type: '', number: num ? num.value.trim() : '', date: date ? date.value : '', desc: desc.value.trim() });
-            }
-        });
-    }
 
     return decrees;
 }
@@ -2653,12 +2572,118 @@ function autoCalcTotal() {
     }
 }
 
-// ── Inicialización de la sección VISTOS: una fila manual vacía + año del catálogo ──
-(function initDecrees() {
-    const container = document.getElementById('decrees_container');
-    if (container && container.children.length === 0) {
-        addDecreeRow();
+// ── Requerimiento autorizado → autocompletar Monto y Vigencia ──
+let currentReqMonths = null;
+
+function parseReqMonths(plazo, duracion) {
+    const match = String(plazo || '').match(/(\d+)/);
+    if (match) return parseInt(match[1], 10);
+    if (duracion === 'Anual') return 12;
+    if (duracion === 'Semestral') return 6;
+    if (duracion === 'Mensual') return 1;
+    return null;
+}
+
+function toIsoDateLocal(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+}
+
+function addMonthsIso(iso, months) {
+    const parts = String(iso || '').split('-').map(Number);
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return '';
+    const base = new Date(parts[0], parts[1] - 1, parts[2]);
+    const targetMonth = base.getMonth() + months;
+    const targetYear = base.getFullYear() + Math.floor(targetMonth / 12);
+    const monthMod = ((targetMonth % 12) + 12) % 12;
+    const lastDay = new Date(targetYear, monthMod + 1, 0).getDate();
+    return toIsoDateLocal(new Date(targetYear, monthMod, Math.min(base.getDate(), lastDay)));
+}
+
+function toggleReqAlert() {
+    const sel = document.getElementById('requerimiento_select');
+    const alertEl = document.getElementById('req_required_alert');
+    if (!sel || !alertEl) return;
+    const empty = !sel.value;
+    alertEl.classList.toggle('hidden', !empty);
+    sel.classList.toggle('border-red-400', empty);
+    sel.classList.toggle('ring-1', empty);
+    sel.classList.toggle('ring-red-300', empty);
+}
+
+function applyRequirementDates() {
+    if (!currentReqMonths) return;
+    const startEl = document.getElementById('start_date');
+    const endEl = document.getElementById('end_date');
+    if (!startEl || !endEl) return;
+    if (!startEl.value) startEl.value = toIsoDateLocal(new Date());
+    endEl.value = addMonthsIso(startEl.value, currentReqMonths - 1);
+}
+
+function applyRequirementToContractForm() {
+    const sel = document.getElementById('requerimiento_select');
+    if (!sel) return;
+    toggleReqAlert();
+    const opt = sel.options[sel.selectedIndex];
+    if (!sel.value || !opt) {
+        currentReqMonths = null;
+        return;
     }
+
+    const monto = parseFloat(opt.getAttribute('data-monto') || '');
+    const monthlyEl = document.getElementById('monthly_amount_gross');
+    if (!isNaN(monto) && monto > 0 && monthlyEl) {
+        monthlyEl.value = monto;
+    }
+
+    currentReqMonths = parseReqMonths(
+        opt.getAttribute('data-plazo'),
+        opt.getAttribute('data-duracion')
+    );
+
+    if (currentReqMonths) {
+        applyRequirementDates();
+        autoCalcTotal();
+    } else {
+        autoCalcTotal();
+    }
+    schedulePreview();
+}
+
+(function initRequirementSync() {
+    const sel = document.getElementById('requerimiento_select');
+    if (sel) {
+        sel.addEventListener('change', applyRequirementToContractForm);
+        // Si el navegador bloquea el envío por falta de requerimiento, la alerta queda visible.
+        sel.addEventListener('invalid', toggleReqAlert);
+        toggleReqAlert();
+    }
+    const form = document.getElementById('contract_form');
+    if (form && sel) {
+        form.addEventListener('submit', function (e) {
+            if (!sel.value) {
+                e.preventDefault();
+                toggleReqAlert();
+                sel.focus();
+                sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    }
+    const startEl = document.getElementById('start_date');
+    if (startEl) {
+        startEl.addEventListener('change', function () {
+            if (currentReqMonths) {
+                applyRequirementDates();
+                autoCalcTotal();
+            }
+        });
+    }
+})();
+
+// ── Inicialización de la sección VISTOS: catálogo del año ──
+(function initDecrees() {
     refreshDecreeTemplates();
     updateDecreePreview();
     updateDecretoPreview();
@@ -2666,7 +2691,6 @@ function autoCalcTotal() {
     if (!CAN_WRITE.provider_data) { ['provider_address','provider_comuna','hours_weekly','total_amount_words'].forEach(function(id){ var e=document.getElementById(id); if(e) e.disabled=true; }); }
     if (!CAN_WRITE.budget) { ['budget_account','sub_program','cost_center','payment_modality'].forEach(function(id){ var e=document.getElementById(id); if(e) e.disabled=true; }); }
     if (!CAN_WRITE.functions) { document.querySelectorAll('input[name="functions[]"]').forEach(function(e){ e.disabled=true; }); }
-    if (!CAN_WRITE.vistos) { document.querySelectorAll('#decrees_container input, #decrees_container select, #decrees_container textarea, #decrees_container button').forEach(function(e){ e.disabled=true; }); }
 })();
 </script>
 

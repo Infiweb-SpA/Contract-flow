@@ -174,7 +174,9 @@ def users():
 def users_create():
     from app.models.user import Department
 
-    rut = (request.form.get('rut') or '').strip().upper()
+    from app.routes.contract_builder import _normalize_rut_cl
+
+    rut = _normalize_rut_cl(request.form.get('rut'))
     first_name = (request.form.get('first_name') or '').strip()
     last_name = (request.form.get('last_name') or '').strip()
     email = (request.form.get('email') or '').strip().lower()
@@ -323,16 +325,17 @@ def municipality_config():
         db.session.add(muni)
         db.session.commit()
     if request.method == 'POST':
+        from app.routes.contract_builder import _normalize_rut_cl
         muni.name = (request.form.get('name') or '').strip() or muni.name
-        muni.rut = (request.form.get('rut') or '').strip() or None
+        muni.rut = _normalize_rut_cl(request.form.get('rut')) or None
         muni.address = (request.form.get('address') or '').strip() or None
         muni.region = (request.form.get('region') or '').strip() or None
         muni.phone = (request.form.get('phone') or '').strip() or None
         muni.email = (request.form.get('email') or '').strip() or None
         muni.mayor_name = (request.form.get('mayor_name') or '').strip() or None
-        muni.mayor_rut = (request.form.get('mayor_rut') or '').strip() or None
+        muni.mayor_rut = _normalize_rut_cl(request.form.get('mayor_rut')) or None
         muni.secretary_name = (request.form.get('secretary_name') or '').strip() or None
-        muni.secretary_rut = (request.form.get('secretary_rut') or '').strip() or None
+        muni.secretary_rut = _normalize_rut_cl(request.form.get('secretary_rut')) or None
         muni.signature_policy = (request.form.get('signature_policy') or 'AGIL_INTERNA').strip()
         muni.document_profile = (request.form.get('document_profile') or 'ESTANDAR_CGR').strip()
         db.session.commit()

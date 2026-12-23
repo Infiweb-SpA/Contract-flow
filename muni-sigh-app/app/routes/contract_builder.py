@@ -15,6 +15,7 @@ from app.services.otp_service import request_otp, verify_otp
 from app.services.budget_service import gate_saldo, cdp_gate_enabled, contract_has_cdp
 from sqlalchemy.exc import IntegrityError
 import os
+import re
 import hashlib
 import tempfile
 import uuid
@@ -26,6 +27,14 @@ contract_builder_bp = Blueprint('contract_builder', __name__, url_prefix='/contr
 # =============================================================================
 # HELPERS DE VALIDACIÓN
 # =============================================================================
+def _normalize_rut_cl(rut):
+    """Deja el RUT en formato canónico sin puntos: 12345678-9."""
+    s = re.sub(r'[^0-9kK]', '', str(rut or '')).upper()
+    if len(s) < 2:
+        return s
+    return s[:-1] + '-' + s[-1]
+
+
 def _validate_rut_cl(rut):
     """Valida RUT chileno (con o sin puntos/guion). Devuelve True/False."""
     if not rut:
@@ -287,11 +296,22 @@ def _collect_decrees_from_form():
 
 def _save_contract_decrees(contract):
     """
-    Reemplaza los decretos/VISTOS de un contrato según el formulario.
-    Las plantillas se COPIAN como snapshot (origin PLANTILLA); las filas
-    manuales se guardan con origin MANUAL en el orden de ingreso.
+    Reemplaza los VISTOS de plantilla del contrato según el banco de decretos.
+    La creación manual está deshabilitada: las filas manuales existentes se
+    conservan como solo lectura y cualquier fila manual enviada se ignora.
     """
-    template_ids, manual_rows = _collect_decrees_from_form()
+    template_ids, _ignored_manual = _collect_decrees_from_form()
+
+    preserved_manual = [
+        {
+            'decree_type': d.decree_type,
+            'decree_number': d.decree_number,
+            'decree_date': d.decree_date,
+            'description': d.description,
+        }
+        for d in sorted(contract.decrees, key=lambda d: (d.display_order or 0, d.id or 0))
+        if d.origin == 'MANUAL'
+    ]
 
     ContractDecree.query.filter_by(contract_id=contract.id).delete()
 
@@ -315,7 +335,7 @@ def _save_contract_decrees(contract):
             display_order=order,
         ))
 
-    for row in manual_rows:
+    for row in preserved_manual:
         order += 1
         db.session.add(ContractDecree(
             contract_id=contract.id,
@@ -327,7 +347,7 @@ def _save_contract_decrees(contract):
             display_order=order,
         ))
 
-    return len(templates), len(manual_rows)
+    return len(templates), len(preserved_manual)
 
 
 # =============================================================================
@@ -342,13 +362,15 @@ def create():
         try:
             provider_id = request.form.get('provider_id')
             department_id = request.form.get('department_id')
-            requerimiento_id = request.form.get('requerimiento_id')
-            if requerimiento_id and str(requerimiento_id).isdigit():
-                from app.models.requerimiento import Requerimiento
-                req = Requerimiento.query.get(int(requerimiento_id))
-                if not req or req.estado != 'AUTORIZADO':
-                    flash('El requerimiento seleccionado no existe o no está autorizado.', 'danger')
-                    raise ValueError('requerimiento')
+            requerimiento_id = (request.form.get('requerimiento_id') or '').strip()
+            from app.models.requerimiento import Requerimiento
+            if not requerimiento_id or not requerimiento_id.isdigit():
+                flash('Debe seleccionar un requerimiento autorizado para crear el contrato.', 'danger')
+                raise ValueError('requerimiento_requerido')
+            req = Requerimiento.query.get(int(requerimiento_id))
+            if not req or req.estado != 'AUTORIZADO':
+                flash('El requerimiento seleccionado no existe o no está autorizado.', 'danger')
+                raise ValueError('requerimiento')
             contract_number = request.form.get('contract_number', '').strip()
             # Numeración del decreto la asigna el Secretario (FASE 1.3): no se captura en create/edit
             decline_number = ''
@@ -2248,7 +2270,7 @@ def api_provider_detail(provider_id):
 def quick_add_provider():
     try:
         data = request.get_json()
-        rut = data.get('rut', '').strip()
+        rut = _normalize_rut_cl(data.get('rut', ''))
         email = (data.get('email') or '').strip()
 
         if not _validate_rut_cl(rut):

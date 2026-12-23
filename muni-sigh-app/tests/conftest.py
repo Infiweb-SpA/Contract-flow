@@ -20,6 +20,7 @@ from app.config import Config
 from app.models import (
     Contract,
     Department,
+    Requerimiento,
     Role,
     RoleModulePermission,
     ServiceProvider,
@@ -100,6 +101,7 @@ def _seed_base_data():
     db.session.add_all([department, provider])
     db.session.flush()
 
+    admin_user = None
     for role, (rut, email, first_name, last_name) in _TEST_USERS.items():
         user = User(
             rut=rut,
@@ -113,6 +115,25 @@ def _seed_base_data():
         )
         user.set_password(TEST_PASSWORD)
         db.session.add(user)
+        if role == 'ADMIN_RRHH':
+            admin_user = user
+    db.session.flush()
+
+    # Requerimiento autorizado de prueba: la creación de contratos lo exige.
+    db.session.add(Requerimiento(
+        department_id=department.id,
+        solicitado_por=admin_user.id if admin_user else None,
+        autorizado_por=admin_user.id if admin_user else None,
+        cometido='Requerimiento autorizado de prueba para creación de contrato',
+        perfil_requerido='Analista de Prueba',
+        plazo='6 meses',
+        monto_estimado=1000.0,
+        tipo_monto='Sueldo bruto',
+        duracion='Semestral',
+        estado='AUTORIZADO',
+        fecha_autorizacion=datetime.utcnow(),
+        created_at=datetime.utcnow(),
+    ))
     db.session.commit()
 
 
@@ -214,10 +235,13 @@ def no_csrf(app):
 @pytest.fixture
 def contract_form(department, provider):
     """Constructor de datos válidos para POST /contracts/create."""
+    authorized_req = Requerimiento.query.filter_by(estado='AUTORIZADO').order_by(Requerimiento.id).first()
+
     def _build(number='TEST-2026-001', **overrides):
         data = {
             'provider_id': str(provider.id),
             'department_id': str(department.id),
+            'requerimiento_id': str(authorized_req.id) if authorized_req else '',
             'contract_number': number,
             'position_title': 'Analista de Prueba',
             'program_name': 'Programa de Prueba',

@@ -47,9 +47,9 @@ def antecedentes_list():
 
 def _provider_payload(existing=None):
     """Valida el formulario de prestador y devuelve los valores a guardar."""
-    from app.routes.contract_builder import _validate_rut_cl
+    from app.routes.contract_builder import _validate_rut_cl, _normalize_rut_cl
 
-    rut = (request.form.get('rut') or '').strip()
+    rut = _normalize_rut_cl(request.form.get('rut'))
     first_name = (request.form.get('first_name') or '').strip()
     paternal_last_name = (request.form.get('paternal_last_name') or '').strip()
     maternal_last_name = (request.form.get('maternal_last_name') or '').strip()
