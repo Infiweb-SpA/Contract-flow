@@ -176,7 +176,7 @@ def requerimiento_rechazar(req_id):
 @module_required('presupuesto', 1)
 def presupuesto():
     current_user = get_current_user()
-    can_manage = bool(current_user and current_user.role in ('FINANZAS_CONTROL', 'SUPERADMIN'))
+    can_manage = bool(current_user and current_user.module_level('presupuesto') >= 2)
     form_data = {}
 
     if request.method == 'POST':
@@ -364,6 +364,7 @@ def visacion_detail(contract_id):
 @expediente_bp.route('/visacion/contrato/<int:contract_id>/iniciar', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('contratos', 2)
 def visacion_iniciar(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     if contract.status not in ('BORRADOR', 'CREADO_PARA_FIRMA', 'OBSERVADO', 'REPARADO'):
@@ -385,6 +386,7 @@ def visacion_iniciar(contract_id):
 
 @expediente_bp.route('/visacion/contrato/<int:contract_id>/accion', methods=['POST'])
 @login_required
+@module_required('contratos', 2)
 def visacion_accion(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     current_user = get_current_user()
@@ -658,6 +660,7 @@ def siaper_exportar(sid):
 @expediente_bp.route('/siaper/alertas', methods=['POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('contratos', 2)
 def siaper_alertas():
     from app.services.siaper_service import dias_restantes
     items = SiaperRegistration.query.filter(SiaperRegistration.estado != 'REGISTRADO').all()
@@ -689,6 +692,10 @@ def siaper_alertas():
 def distribucion_detail(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     if request.method == 'POST':
+        _cu = get_current_user()
+        if not (_cu and _cu.module_level('contratos') >= 2):
+            flash('No tiene permisos suficientes para registrar entregas.', 'danger')
+            return redirect(url_for('expediente.distribucion_detail', contract_id=contract_id))
         try:
             recipient = (request.form.get('recipient') or '').strip()
             unit = (request.form.get('unit') or '').strip() or None

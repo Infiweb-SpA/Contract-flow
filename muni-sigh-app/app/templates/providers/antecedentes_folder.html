@@ -85,7 +85,7 @@
     </div>
 
     <!-- Subir documento -->
-    {% if session.get('user_role') in ['ADMIN_RRHH','SUPERADMIN'] %}
+    {% if session.get('user_role') in ['ADMIN_RRHH','SUPERADMIN'] and g.module_levels.get('antecedentes', 0) >= 2 %}
     <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 mb-6">
         <h2 class="text-sm font-bold text-slate-700 mb-3">Subir documento</h2>
         {% if uploadable_grouped %}
@@ -163,7 +163,7 @@
                             {% if d.file_path %}
                             <a href="{{ url_for('files.serve', relpath=d.file_path) }}" target="_blank" class="text-[#1e3a8a] hover:underline font-semibold">Ver</a>
                             {% endif %}
-                            {% if session.get('user_role') in ['ADMIN_RRHH','SUPERADMIN'] %}
+                            {% if session.get('user_role') in ['ADMIN_RRHH','SUPERADMIN'] and g.module_levels.get('antecedentes', 0) >= 2 %}
                             {% if d.status != 'VERIFICADO' %}
                             <form method="POST" action="{{ url_for('providers.antecedentes_verify', doc_id=d.id) }}" class="inline">
                                 <input type="hidden" name="action" value="VERIFICAR">

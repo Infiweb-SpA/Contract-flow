@@ -52,23 +52,6 @@ class User(db.Model):
         """Comprueba si el usuario posee alguno de los roles indicados."""
         return self.role in roles
 
-    def has_permission(self, *perms):
-        """Comprueba si el rol del usuario posee alguno de los permisos indicados."""
-        # El bypass de SUPERADMIN no aplica a permisos de firma (sign_*)
-        if self.role == 'SUPERADMIN' and not any(p.startswith('sign_') for p in perms):
-            return True
-        try:
-            from app.models.permission import RolePermission, Permission
-            perm_ids = {p.id for p in Permission.query.filter(Permission.name.in_(perms)).all()}
-            if not perm_ids:
-                return False
-            return RolePermission.query.filter(
-                RolePermission.role_name == self.role,
-                RolePermission.permission_id.in_(perm_ids)
-            ).count() > 0
-        except Exception:
-            return False
-
     def module_level(self, module):
         """Nivel de acceso del rol en un módulo: 0=sin acceso, 1=lectura, 2=lectura+escritura."""
         from app.auth.modules import get_module_level

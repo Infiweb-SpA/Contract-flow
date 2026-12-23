@@ -14,9 +14,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-# Orden: primero RBAC (tablas base), luego el resto por fase.
+# Orden: primero roles y niveles por módulo, luego el resto por fase.
 MIGRATIONS = [
     'migrate_rbac_fields',
+    'migrate_module_levels',
     'migrate_cunco_fields',
     'migrate_phase3_signature',
     'migrate_phase4_contract_link',

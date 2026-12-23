@@ -38,9 +38,6 @@ def _validate_decree_type(decree_type):
 @module_required('decretos', 1)
 def index():
     current_user = get_current_user()
-    if not (current_user and current_user.has_permission('create_decree', 'edit_decree', 'delete_decree', 'sign_decree')):
-        flash('No tiene permisos para acceder al catálogo de decretos.', 'danger')
-        return redirect(url_for('dashboard.index'))
     year_filter = request.args.get('year', type=int)
     type_filter = request.args.get('type', '').strip()
 
@@ -181,9 +178,6 @@ def activate(template_id):
 @module_required('decretos', 2)
 def create():
     current_user = get_current_user()
-    if not (current_user and current_user.has_permission('create_decree')):
-        flash('No tiene permiso para crear decretos.', 'danger')
-        return redirect(url_for('decrees.index'))
     if request.method == 'POST':
         try:
             current_user = get_current_user()
@@ -243,9 +237,6 @@ def create():
 @module_required('decretos', 2)
 def edit(template_id):
     current_user = get_current_user()
-    if not (current_user and current_user.has_permission('edit_decree')):
-        flash('No tiene permiso para editar decretos.', 'danger')
-        return redirect(url_for('decrees.index'))
     template = DecreeTemplate.query.get_or_404(template_id)
 
     if request.method == 'POST':
@@ -332,9 +323,6 @@ def toggle(template_id):
 @module_required('decretos', 2)
 def delete(template_id):
     current_user = get_current_user()
-    if not (current_user and current_user.has_permission('delete_decree')):
-        flash('No tiene permiso para eliminar decretos.', 'danger')
-        return redirect(url_for('decrees.index'))
     template = DecreeTemplate.query.get_or_404(template_id)
 
     payload = {

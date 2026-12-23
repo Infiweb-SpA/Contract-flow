@@ -1,32 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-Administración de roles y permisos granulares (RBAC).
+Administración de roles y niveles de acceso por módulo (0/1/2).
 Exclusivo para SUPERADMIN.
 """
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 
 from app import db
 from app.auth.utils import login_required, role_required
-from app.models import User, Role, Permission, RolePermission, RoleModulePermission
+from app.models import User, Role, RoleModulePermission
 from app.auth.modules import MODULES, get_all_module_levels
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 # Roles base del sistema (no se pueden eliminar)
 BASE_ROLES = {'SUPERADMIN', 'ADMIN_RRHH', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'AUDITOR', 'ALCALDE', 'SECRETARIO_MUNICIPAL'}
-
-
-def _role_permission_map():
-    """Devuelve {nombre_rol: [nombres de permiso]} para todos los roles."""
-    mapping = {}
-    for rp in RolePermission.query.all():
-        mapping.setdefault(rp.role_name, []).append(rp.permission.name)
-    for role in Role.query.all():
-        mapping.setdefault(role.name, [])
-    # Incluye roles presentes en usuarios aunque falten en la tabla roles
-    for (role_name,) in db.session.query(User.role).distinct().all():
-        mapping.setdefault(role_name, [])
-    return mapping
 
 
 # =============================================================================
@@ -36,8 +23,6 @@ def _role_permission_map():
 @login_required
 @role_required('SUPERADMIN')
 def roles():
-    mapping = _role_permission_map()
-    perm_labels = {p.name: (p.description or p.name) for p in Permission.query.all()}
     role_rows = []
     all_users = User.query.order_by(User.role, User.last_name).all()
     for role in Role.query.order_by(Role.name).all():
@@ -45,23 +30,20 @@ def roles():
             'name': role.name,
             'description': role.description,
             'is_base': bool(role.is_base),
-            'permissions': sorted(mapping.get(role.name, [])),
             'module_levels': get_all_module_levels(role.name),
         })
     # Roles existentes solo en usuarios (sin fila en `roles`)
     known = {r['name'] for r in role_rows}
-    for role_name in sorted(mapping.keys()):
+    for (role_name,) in db.session.query(User.role).distinct().all():
         if role_name not in known:
             role_rows.append({
                 'name': role_name,
                 'description': None,
                 'is_base': role_name in BASE_ROLES,
-                'permissions': sorted(mapping[role_name]),
                 'module_levels': get_all_module_levels(role_name),
             })
+    role_rows.sort(key=lambda r: r['name'])
     return render_template('admin/roles.html', role_rows=role_rows,
-                           perm_labels=perm_labels,
-                           perm_count=Permission.query.count(),
                            users=all_users)
 
 
@@ -102,18 +84,6 @@ def assign_permissions(role_name):
         return redirect(url_for('admin.roles'))
 
     if request.method == 'POST':
-        selected = request.form.getlist('permission')
-        valid_names = {p.name for p in Permission.query.all()}
-        selected = [name for name in selected if name in valid_names]
-
-        RolePermission.query.filter_by(role_name=role_name).delete()
-        db.session.flush()
-        perm_by_name = {p.name: p for p in Permission.query.filter(Permission.name.in_(selected)).all()}
-        for name in selected:
-            perm = perm_by_name.get(name)
-            if perm:
-                db.session.add(RolePermission(role_name=role_name, permission_id=perm.id))
-
         # Niveles por módulo (0=sin acceso, 1=lectura, 2=lectura+escritura)
         module_levels = {}
         for module in MODULES:
@@ -134,19 +104,15 @@ def assign_permissions(role_name):
         try:
             from app.services.audit_service import log_action
             log_action('ROLE_PERMISSIONS_UPDATE', 'role', None, {
-                'role': role_name, 'permissions': selected,
+                'role': role_name,
                 'module_levels': module_levels})
         except Exception:
             db.session.rollback()
-        flash(f'Permisos de "{role_name}" actualizados.', 'success')
+        flash(f'Niveles de "{role_name}" actualizados.', 'success')
         return redirect(url_for('admin.roles'))
 
-    all_perms = Permission.query.order_by(Permission.module, Permission.name).all()
-    assigned_names = {rp.permission.name for rp in RolePermission.query.filter_by(role_name=role_name).all()}
     return render_template('admin/assign_permissions.html',
                            role_name=role_name,
-                           all_perms=all_perms,
-                           assigned_names=assigned_names,
                            modules=MODULES,
                            current_levels=get_all_module_levels(role_name))
 
@@ -163,7 +129,6 @@ def delete_role(role_name):
         flash(f'No se puede eliminar "{role_name}": hay usuarios que lo tienen asignado.', 'danger')
         return redirect(url_for('admin.roles'))
 
-    RolePermission.query.filter_by(role_name=role_name).delete()
     RoleModulePermission.query.filter_by(role_name=role_name).delete()
     if role:
         db.session.delete(role)
@@ -342,45 +307,6 @@ def users_notification_events(user_id):
         grouped.setdefault(module, []).append((action, label, action not in disabled))
     return render_template('admin/notification_events.html', user=user, grouped=grouped)
 
-
-# =============================================================================
-# PERMISOS
-# =============================================================================
-@admin_bp.route('/permissions')
-@login_required
-@role_required('SUPERADMIN')
-def permissions():
-    perms = Permission.query.order_by(Permission.module, Permission.name).all()
-    return render_template('admin/permissions.html', permissions=perms)
-
-
-@admin_bp.route('/permissions/create', methods=['GET', 'POST'])
-@login_required
-@role_required('SUPERADMIN')
-def create_permission():
-    if request.method == 'POST':
-        name = (request.form.get('name') or '').strip()
-        description = (request.form.get('description') or '').strip() or None
-        module = (request.form.get('module') or 'general').strip()
-
-        if not name:
-            flash('El nombre del permiso es obligatorio.', 'danger')
-            return redirect(url_for('admin.permissions'))
-        if Permission.query.filter_by(name=name).first():
-            flash(f'El permiso "{name}" ya existe.', 'warning')
-            return redirect(url_for('admin.permissions'))
-
-        db.session.add(Permission(name=name, description=description, module=module))
-        db.session.commit()
-        try:
-            from app.services.audit_service import log_action
-            log_action('PERMISSION_CREATE', 'permission', None, {'name': name, 'module': module})
-        except Exception:
-            pass
-        flash(f'Permiso "{name}" creado correctamente.', 'success')
-        return redirect(url_for('admin.permissions'))
-
-    return render_template('admin/create_permission.html')
 
 # =============================================================================
 # CONFIG INSTITUCIONAL (FASE 6)

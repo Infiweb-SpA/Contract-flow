@@ -49,7 +49,7 @@
                 Descargar PDF
             </a>
 
-            {% if 'view_contract' in g.user_perms %}
+            {% if g.module_levels.get('contratos', 0) >= 1 %}
             <a href="{{ url_for('expediente.visacion_detail', contract_id=contract.id) }}"
                class="inline-flex items-center px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-lg shadow transition">
                 Visacion
@@ -63,7 +63,7 @@
                 Distribución
             </a>
             {% endif %}
-            {% if 'edit_contract' in g.user_perms %}
+            {% if g.module_levels.get('contratos', 0) >= 2 %}
             <a href="{{ url_for('contract_builder.edit', contract_id=contract.id) }}"
                class="inline-flex items-center px-4 py-2 bg-[#0F172A] hover:bg-[#1e293b] text-white text-xs font-bold rounded-lg shadow transition ring-1 ring-blue-200 ring-offset-1">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -245,7 +245,7 @@
         <div class="space-y-6">
 
             <!-- Cambio de Estado -->
-            {% if session.user_role in ['ADMIN_RRHH', 'SUPERADMIN'] %}
+            {% if session.user_role in ['ADMIN_RRHH', 'SUPERADMIN'] and g.module_levels.get('contratos', 0) >= 2 %}
             <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200">
                 <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Administración</h3>
                 <form method="POST" action="{{ url_for('contract_builder.change_status', contract_id=contract.id) }}" class="space-y-3">

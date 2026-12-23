@@ -111,22 +111,10 @@ def create_app(config_class=Config):
             g.municipality_profile = 'ESTANDAR_CGR'
             g.signature_policy = app.config.get('SIGNATURE_POLICY', 'AGIL_INTERNA')
 
-        # Permisos del usuario en sesión (para visibilidad en UI)
+        # Niveles por módulo del rol (0/1/2): única lógica de permisos,
+        # gobiernan visibilidad en navegación y escritura por sección.
         from app.auth.utils import get_current_user
         user = get_current_user()
-        g.user_perms = set()
-        if user:
-            try:
-                from app.models.permission import RolePermission, Permission
-                if user.role == 'SUPERADMIN':
-                    g.user_perms = {p.name for p in Permission.query.all()}
-                else:
-                    rp_ids = {rp.permission_id for rp in RolePermission.query.filter_by(role_name=user.role).all()}
-                    g.user_perms = {p.name for p in Permission.query.filter(Permission.id.in_(rp_ids)).all()} if rp_ids else set()
-            except Exception:
-                g.user_perms = set()
-
-        # Niveles por módulo del rol (0/1/2): gobiernan visibilidad en navegación
         g.module_levels = {}
         if user:
             try:
@@ -135,21 +123,21 @@ def create_app(config_class=Config):
             except Exception:
                 g.module_levels = {}
 
-        # Helper de escritura por sección (FASE 1.5)
-        _section_perm = {
-            'provider_data': 'write_provider_data',
-            'contract_terms': 'write_contract_terms',
-            'functions': 'write_functions',
-            'vistos': 'write_vistos',
-            'budget': 'write_budget',
+        # Helper de escritura por sección: cada sección se gobierna por el
+        # nivel 2 (escritura) del módulo al que pertenece.
+        _section_module = {
+            'provider_data': 'antecedentes',
+            'contract_terms': 'contratos',
+            'functions': 'contratos',
+            'vistos': 'contratos',
+            'budget': 'presupuesto',
+            'change_status': 'contratos',
         }
         def _can_write(section):
             if not user:
                 return False
-            if user.role == 'SUPERADMIN' and not _section_perm.get(section, '').startswith('sign_'):
-                return True
-            perm = _section_perm.get(section)
-            return bool(perm) and user.has_permission(perm)
+            module = _section_module.get(section)
+            return bool(module) and user.module_level(module) >= 2
         g.can_write = _can_write
 
     # Importación deferred de Blueprints

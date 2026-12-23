@@ -7,6 +7,7 @@
     <div class="bg-white p-4 rounded shadow text-center"><div class="text-2xl font-bold text-green-600">{{ registrados }}</div><div class="text-xs text-gray-500">Registrados</div></div>
     <div class="bg-white p-4 rounded shadow text-center"><div class="text-2xl font-bold text-red-600">{{ vencidos }}</div><div class="text-xs text-gray-500">Vencidos</div></div>
   </div>
+  {% if g.module_levels.get('contratos', 0) >= 2 %}
   <form method="post" action="{{ url_for('expediente.siaper_create') }}" class="bg-white p-4 rounded shadow mb-6 flex gap-2">
     <input name="contract_id" placeholder="ID contrato" class="border p-2 rounded" required>
     <input type="date" name="fecha_emision_decreto" class="border p-2 rounded" required>
@@ -15,6 +16,7 @@
   <form method="post" action="{{ url_for('expediente.siaper_alertas') }}" class="mb-4">
     <button class="bg-amber-600 text-white px-4 py-2 rounded">Enviar alertas</button>
   </form>
+  {% endif %}
   <table class="w-full text-sm bg-white rounded shadow">
     <thead class="bg-gray-100"><tr><th>Contrato</th><th>Emisión</th><th>Plazo límite</th><th>Estado</th><th>Folio</th><th>Acciones</th></tr></thead>
     <tbody>
@@ -26,6 +28,7 @@
         <td>{{ s.estado }}</td>
         <td>{{ s.folio_registro or '-' }}</td>
         <td class="flex gap-2">
+          {% if g.module_levels.get('contratos', 0) >= 2 %}
           <form method="post" action="{{ url_for('expediente.siaper_update_estado', sid=s.id) }}" class="flex gap-1">
             <select name="estado" class="border p-1 rounded text-xs">
               <option value="PENDIENTE">PENDIENTE</option>
@@ -36,6 +39,7 @@
             <input name="folio_registro" placeholder="folio" class="border p-1 rounded text-xs w-20">
             <button class="bg-gray-600 text-white px-2 py-1 rounded text-xs">OK</button>
           </form>
+          {% endif %}
           <a href="{{ url_for('expediente.siaper_exportar', sid=s.id) }}" class="bg-green-600 text-white px-2 py-1 rounded text-xs">Exportar ZIP</a>
         </td>
       </tr>

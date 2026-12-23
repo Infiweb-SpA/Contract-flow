@@ -34,7 +34,7 @@ def index():
 
     # ── Bolsa presupuestaria del año vigente ──
     bolsa = estado_bolsa(current_year())
-    can_manage_budget = bool(user and user.role in ('FINANZAS_CONTROL', 'SUPERADMIN'))
+    can_manage_budget = bool(user and user.module_level('presupuesto') >= 2)
 
     # ── Opciones del filtro por estado (todas las etiquetas conocidas) ──
     status_options = sorted(

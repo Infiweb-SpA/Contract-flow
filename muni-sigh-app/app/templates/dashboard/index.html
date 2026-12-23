@@ -25,9 +25,11 @@
                     <p class="text-sm text-gray-500">Gestión Integrada de Honorarios Municipales ({{ g.municipio_nombre | default('SIGH-MUNI') }})</p>
                 </div>
             </div>
+            {% if g.module_levels.get('contratos', 0) >= 2 %}
             <a href="{{ url_for('contract_builder.create') }}" class="bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-medium px-3 py-1.5 rounded-md shadow transition">
                 + Armar Nuevo Contrato
             </a>
+            {% endif %}
         </div>
 
         <!-- Bolsa Presupuestaria de Honorarios -->

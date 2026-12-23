@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Matriz rol × sección y whitelist de escritura por permisos."""
+"""Niveles por módulo, whitelist de escritura por sección y gates de firma."""
 import json
 
 import pytest
@@ -7,43 +7,38 @@ import pytest
 from app.models import AuditLog, Contract
 
 
-@pytest.mark.parametrize('role, permission, expected', [
-    # SUPERADMIN tiene todo excepto firmas (sign_*)
-    ('SUPERADMIN', 'write_budget', True),
-    ('SUPERADMIN', 'write_provider_data', True),
-    ('SUPERADMIN', 'sign_mayor', False),
-    ('SUPERADMIN', 'sign_secretary', False),
-    # RRHH escribe datos del prestador/funciones, pero no firmas de alcalde/secretario
-    ('ADMIN_RRHH', 'write_provider_data', True),
-    ('ADMIN_RRHH', 'write_contract_terms', True),
-    ('ADMIN_RRHH', 'sign_provider_assisted', True),
-    ('ADMIN_RRHH', 'sign_mayor', False),
-    ('ADMIN_RRHH', 'sign_secretary', False),
-    # Jefe de depto: términos/funciones/vistos, sin presupuesto ni datos del prestador
-    ('JEFE_DEPTO', 'write_contract_terms', True),
-    ('JEFE_DEPTO', 'write_functions', True),
-    ('JEFE_DEPTO', 'write_budget', False),
-    ('JEFE_DEPTO', 'write_provider_data', False),
-    # Finanzas: presupuesto, pero no datos del prestador
-    ('FINANZAS_CONTROL', 'write_budget', True),
-    ('FINANZAS_CONTROL', 'write_provider_data', False),
-    ('FINANZAS_CONTROL', 'sign_mayor', False),
-    # Firmas Institucionales
-    ('ALCALDE', 'sign_mayor', True),
-    ('ALCALDE', 'sign_secretary', False),
-    ('SECRETARIO_MUNICIPAL', 'sign_secretary', True),
-    ('SECRETARIO_MUNICIPAL', 'sign_mayor', False),
-    # Auditoría: solo lectura
-    ('AUDITOR', 'view_contract', True),
-    ('AUDITOR', 'create_contract', False),
+@pytest.mark.parametrize('role, module, expected', [
+    # SUPERADMIN: nivel 2 en todo
+    ('SUPERADMIN', 'contratos', 2),
+    ('SUPERADMIN', 'presupuesto', 2),
+    ('SUPERADMIN', 'antecedentes', 2),
+    # RRHH: escribe contratos y antecedentes; presupuesto solo lectura
+    ('ADMIN_RRHH', 'contratos', 2),
+    ('ADMIN_RRHH', 'presupuesto', 1),
+    ('ADMIN_RRHH', 'antecedentes', 2),
+    ('ADMIN_RRHH', 'roles', 0),
+    # Jefe de depto: contratos escritura, sin presupuesto, antecedentes lectura
+    ('JEFE_DEPTO', 'contratos', 2),
+    ('JEFE_DEPTO', 'presupuesto', 0),
+    ('JEFE_DEPTO', 'antecedentes', 1),
+    # Finanzas: presupuesto escritura, sin antecedentes
+    ('FINANZAS_CONTROL', 'presupuesto', 2),
+    ('FINANZAS_CONTROL', 'antecedentes', 0),
+    # Firmas institucionales por rol (contratos escritura)
+    ('ALCALDE', 'contratos', 2),
+    ('SECRETARIO_MUNICIPAL', 'contratos', 2),
+    ('SECRETARIO_MUNICIPAL', 'antecedentes', 0),
+    # Auditoría: solo lectura en contratos
+    ('AUDITOR', 'contratos', 1),
+    ('AUDITOR', 'presupuesto', 0),
 ])
-def test_role_permission_matrix(users, role, permission, expected):
-    assert users[role].has_permission(permission) is expected
+def test_role_module_levels(users, role, module, expected):
+    assert users[role].module_level(module) == expected
 
 
 @pytest.mark.parametrize('role, can_write_budget, can_write_provider', [
     ('JEFE_DEPTO', False, False),
-    # ADMIN_RRHH no tiene write_budget en la matriz de migrate_rbac_fields.py.
+    # ADMIN_RRHH tiene presupuesto solo lectura (nivel 1) en DEFAULT_ROLE_MODULE_LEVELS.
     ('ADMIN_RRHH', False, True),
     ('SUPERADMIN', True, True),
 ])
@@ -84,7 +79,7 @@ def test_create_section_write_whitelist(
 
 
 def test_superadmin_cannot_sign_mayor(client, login_as, no_csrf, make_contract):
-    """SUPERADMIN no tiene sign_mayor: debe recibir 403 por permiso."""
+    """Solo el rol ALCALDE firma como alcalde: SUPERADMIN recibe 403."""
     contract = make_contract()
     login_as('SUPERADMIN')
 
@@ -114,9 +109,9 @@ def test_alcalde_passes_mayor_permission_gate(client, login_as, no_csrf, make_co
 
 
 def test_secretary_permission(client, login_as, no_csrf, make_contract, users):
-    """SECRETARIO_MUNICIPAL tiene sign_secretary; ADMIN_RRHH no."""
-    assert users['SECRETARIO_MUNICIPAL'].has_permission('sign_secretary') is True
-    assert users['ADMIN_RRHH'].has_permission('sign_secretary') is False
+    """Solo el rol SECRETARIO_MUNICIPAL firma como secretario."""
+    assert users['SECRETARIO_MUNICIPAL'].role == 'SECRETARIO_MUNICIPAL'
+    assert users['ADMIN_RRHH'].role != 'SECRETARIO_MUNICIPAL'
 
     contract = make_contract()
     login_as('SECRETARIO_MUNICIPAL')

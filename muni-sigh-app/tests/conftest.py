@@ -2,8 +2,8 @@
 """Fixtures base para la suite pytest de Contract Flow.
 
 Cada test usa una app de prueba con SQLite en memoria, CSRF activo por defecto,
-tablas creadas con ``db.create_all()`` y la matriz RBAC sembrada desde los
-mismos valores que ``migrate_rbac_fields.py``. Al terminar se limpia la BD.
+tablas creadas con ``db.create_all()`` y los niveles por módulo sembrados
+desde ``DEFAULT_ROLE_MODULE_LEVELS``. Al terminar se limpia la BD.
 
 Uso:
     python -m pytest -q
@@ -20,10 +20,8 @@ from app.config import Config
 from app.models import (
     Contract,
     Department,
-    Permission,
     Role,
     RoleModulePermission,
-    RolePermission,
     ServiceProvider,
     User,
 )
@@ -31,52 +29,8 @@ from app.auth.modules import DEFAULT_ROLE_MODULE_LEVELS
 from app.services import otp_service
 
 
-# ── Copia de migrate_rbac_fields.py (fuente única de la matriz RBAC) ─────────
-DEFAULT_PERMISSIONS = [
-    ('create_contract', 'Crear contratos', 'contract'),
-    ('edit_contract', 'Editar contratos', 'contract'),
-    ('view_contract', 'Ver contratos', 'contract'),
-    ('delete_contract', 'Eliminar contratos', 'contract'),
-    ('sign_contract', 'Firmar contratos', 'contract'),
-    ('write_provider_data', 'Escribir datos del prestador (personales/bancarios)', 'contract'),
-    ('write_contract_terms', 'Escribir condiciones del contrato', 'contract'),
-    ('write_functions', 'Escribir funciones / cometido específico', 'contract'),
-    ('write_vistos', 'Escribir VISTOS específicos del prestador', 'contract'),
-    ('write_budget', 'Escribir presupuesto (cuenta, subprograma, centro de costo)', 'contract'),
-    ('write_decree_number', 'Numerar y fechar el decreto', 'contract'),
-    ('sign_mayor', 'Firmar como Alcalde', 'contract'),
-    ('sign_secretary', 'Firmar y numerar como Secretario Municipal', 'contract'),
-    ('sign_provider_assisted', 'Firmar por el prestador de forma asistida', 'contract'),
-    ('change_status', 'Cambiar estado del contrato', 'contract'),
-    ('create_decree', 'Crear decretos/plantillas', 'decree'),
-    ('edit_decree', 'Editar decretos/plantillas', 'decree'),
-    ('delete_decree', 'Eliminar decretos/plantillas', 'decree'),
-    ('sign_decree', 'Firmar decretos/plantillas', 'decree'),
-    ('manage_users', 'Gestionar usuarios', 'user'),
-    ('manage_roles', 'Gestionar roles y permisos', 'user'),
-    ('view_audit', 'Ver bitácora de auditoría', 'audit'),
-    ('write_provider_documents', 'Subir documentos de antecedentes del prestador', 'provider'),
-    ('verify_provider_documents', 'Verificar/rechazar documentos de antecedentes', 'provider'),
-]
-
-DEFAULT_ROLE_PERMISSIONS = {
-    'SUPERADMIN': [p[0] for p in DEFAULT_PERMISSIONS if not p[0].startswith('sign_')],
-    'ADMIN_RRHH': ['create_contract', 'edit_contract', 'view_contract', 'create_decree', 'edit_decree',
-                   'manage_users', 'view_audit',
-                   'write_provider_data', 'write_contract_terms', 'write_functions', 'write_vistos',
-                   'sign_provider_assisted', 'change_status',
-                   'write_provider_documents', 'verify_provider_documents'],
-    'JEFE_DEPTO': ['view_contract', 'edit_contract', 'view_audit',
-                   'write_contract_terms', 'write_functions', 'write_vistos'],
-    'FINANZAS_CONTROL': ['view_contract', 'view_audit',
-                         'write_contract_terms', 'write_budget'],
-    'AUDITOR': ['view_contract', 'view_audit'],
-    'ALCALDE': ['view_contract', 'sign_contract', 'sign_decree', 'view_audit',
-                'sign_mayor'],
-    'SECRETARIO_MUNICIPAL': ['view_contract', 'view_audit',
-                             'write_decree_number', 'sign_secretary'],
-}
-
+# Roles y niveles por módulo: se siembran desde
+# DEFAULT_ROLE_MODULE_LEVELS (app/auth/modules.py, fuente única).
 TEST_PASSWORD = 'TestPass123!'
 DEPARTMENT_CODE = 'DEPT-TEST'
 PROVIDER_RUT = '12.345.678-9'
@@ -111,30 +65,14 @@ class TestConfig(Config):
 
 
 def _seed_rbac():
-    """Carga permisos y matriz rol->permiso (idéntica a la migración RBAC)."""
-    permission_ids = {}
-    for name, description, module in DEFAULT_PERMISSIONS:
-        permission = Permission(name=name, description=description, module=module)
-        db.session.add(permission)
-        db.session.flush()
-        permission_ids[name] = permission.id
-
-    for role_name, perm_names in DEFAULT_ROLE_PERMISSIONS.items():
+    """Carga roles base y sus niveles por módulo (0/1/2)."""
+    for role_name, levels in DEFAULT_ROLE_MODULE_LEVELS.items():
         db.session.add(Role(
             name=role_name,
             description='Rol base de prueba {}'.format(role_name),
             is_base=1,
             created_at=datetime.utcnow(),
         ))
-        for perm_name in perm_names:
-            if perm_name in permission_ids:
-                db.session.add(RolePermission(
-                    role_name=role_name,
-                    permission_id=permission_ids[perm_name],
-                ))
-
-    # Niveles por módulo (0/1/2) de los roles base
-    for role_name, levels in DEFAULT_ROLE_MODULE_LEVELS.items():
         for module, level in levels.items():
             db.session.add(RoleModulePermission(
                 role_name=role_name, module=module, level=level))
@@ -189,17 +127,18 @@ def app(monkeypatch):
     otp_service._RATE_STORE.clear()
     monkeypatch.setattr(otp_service, '_RATE_MAX', 10 ** 6)
 
-    with application.app_context():
+    ctx = application.app_context()
+    ctx.push()
+    try:
         db.drop_all()
         db.create_all()
         _seed_rbac()
         _seed_base_data()
-
-    yield application
-
-    with application.app_context():
+        yield application
         db.session.remove()
         db.drop_all()
+    finally:
+        ctx.pop()
     otp_service._RATE_STORE.clear()
     shutil.rmtree(TestConfig.UPLOAD_FOLDER, ignore_errors=True)
 

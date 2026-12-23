@@ -186,6 +186,7 @@
         const searchDropdown = document.getElementById('global_search_dropdown');
         let searchTimeout = null;
         const DEBOUNCE_MS = 300;
+        const canWriteContratos = {{ 'true' if g.module_levels.get('contratos', 0) >= 2 else 'false' }};
 
         // Ctrl+K → focus al buscador
         document.addEventListener('keydown', function(e) {
@@ -231,7 +232,7 @@
 
                                 var href = hasContract
                                     ? '/contracts/' + p.last_contract.id
-                                    : '/contracts/create';
+                                    : (canWriteContratos ? '/contracts/create' : '/providers/antecedentes');
 
                                 html += '<div class="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-100 border-l-4 ' + borderColor + '"'
                                     + ' onclick="window.location.href=\'' + href + '\'">'
@@ -247,7 +248,7 @@
                         } else {
                             searchDropdown.innerHTML = '<div class="px-4 py-4 text-center">'
                                 + '<div class="text-gray-400 text-sm">No se encontraron resultados para "' + esc(query) + '"</div>'
-                                + '<a href="/contracts/create" class="text-xs text-blue-600 hover:underline mt-1 inline-block">+ Crear nuevo contrato</a>'
+                                + (canWriteContratos ? '<a href="/contracts/create" class="text-xs text-blue-600 hover:underline mt-1 inline-block">+ Crear nuevo contrato</a>' : '')
                                 + '</div>';
                             searchDropdown.classList.remove('hidden');
                         }

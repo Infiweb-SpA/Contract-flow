@@ -17,9 +17,9 @@ def _can_access(relpath, user):
     # Roles con permisos amplios.
     if user.role in ('SUPERADMIN',):
         return True
-    has_view = user.has_permission('view_contract')
-    has_prov = user.has_permission('write_provider_documents') or user.has_permission('verify_provider_documents')
-    has_budget = user.has_permission('write_budget')
+    has_view = user.module_level('contratos') >= 1
+    has_prov = user.module_level('antecedentes') >= 1
+    has_budget = user.module_level('presupuesto') >= 1
     if relpath.startswith('provider_docs/'):
         return has_view or has_prov
     if relpath.startswith('cdp/'):
