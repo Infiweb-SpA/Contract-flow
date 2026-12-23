@@ -52,6 +52,21 @@ def requerimiento_create():
             justificacion = (request.form.get('justificacion') or '').strip()
             decreto_delegacion = (request.form.get('decreto_delegacion') or '').strip() or None
 
+            # Normalizar relación Duración <-> Plazo (meses)
+            plazos_validos = {f"{i} {'mes' if i == 1 else 'meses'}" for i in range(1, 13)}
+            if duracion == 'Semestral':
+                plazo = '6 meses'
+            elif duracion == 'Anual':
+                plazo = '12 meses'
+            elif duracion == 'Mensual':
+                if plazo not in plazos_validos:
+                    flash('Selecciona el plazo en meses para una duración mensual (1 a 12 meses).', 'danger')
+                    raise ValueError('plazo')
+            else:
+                # Sin duración definida: aceptar plazo solo si es válido
+                if plazo and plazo not in plazos_validos:
+                    plazo = None
+
             if not cometido:
                 flash('El cometido es obligatorio.', 'danger')
                 raise ValueError('cometido')
