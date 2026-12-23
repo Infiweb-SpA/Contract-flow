@@ -13,7 +13,7 @@ from app.models.distribution import ContractDistribution
 from app.models.contract import Contract, ContractFunction, ContractSignature
 from app.models.audit import AuditLog
 from app.models.decree import DECREE_TYPE_LABELS, ContractDecree, DecreeTemplate
-from app.models.permission import Permission, Role, RolePermission, RoleModulePermission
+from app.models.permission import Role, RoleModulePermission
 from app.models.verification_code import VerificationCode
 
 __all__ = [
@@ -41,9 +41,7 @@ __all__ = [
     'DECREE_TYPE_LABELS',
     'DecreeTemplate',
     'ContractDecree',
-    'Permission',
     'Role',
-    'RolePermission',
     'RoleModulePermission',
     'VerificationCode',
 ]

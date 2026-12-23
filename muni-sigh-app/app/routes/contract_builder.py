@@ -65,30 +65,30 @@ def _months_between(start_date, end_date):
 
 
 # ── Campos protegidos por sección (FASE 1.2 / 1.6) ──────────────────────────
-# (nombre del campo, permiso requerido, etiqueta legible para el usuario)
+# (nombre del campo, módulo requerido con nivel 2, etiqueta legible para el usuario)
 _WRITE_SECTION_FIELDS = [
-    ('contract_number', 'write_contract_terms', 'N° de contrato'),
-    ('position_title', 'write_contract_terms', 'Cargo'),
-    ('program_name', 'write_contract_terms', 'Programa'),
-    ('monthly_amount_gross', 'write_contract_terms', 'Monto mensual'),
-    ('total_contract_amount', 'write_contract_terms', 'Monto total'),
-    ('start_date', 'write_contract_terms', 'Fecha de inicio'),
-    ('end_date', 'write_contract_terms', 'Fecha de término'),
-    ('contract_date', 'write_contract_terms', 'Fecha del contrato'),
-    ('payment_modality', 'write_contract_terms', 'Modalidad de pago'),
-    ('provider_address', 'write_provider_data', 'Dirección del prestador'),
-    ('provider_comuna', 'write_provider_data', 'Comuna del prestador'),
-    ('hours_weekly', 'write_provider_data', 'Jornada semanal'),
-    ('total_amount_words', 'write_provider_data', 'Monto en palabras'),
-    ('budget_account', 'write_budget', 'Cuenta presupuestaria'),
-    ('sub_program', 'write_budget', 'Subprograma'),
-    ('cost_center', 'write_budget', 'Centro de costo'),
-    ('functions[]', 'write_functions', 'Funciones / cometido'),
-    ('decree_template_ids', 'write_vistos', 'VISTOS (plantillas)'),
-    ('decree_description[]', 'write_vistos', 'VISTOS (detalles)'),
-    ('status', 'change_status', 'Estado del contrato'),
-    ('decline_number', 'write_decree_number', 'N° del decreto'),
-    ('decline_date', 'write_decree_number', 'Fecha del decreto'),
+    ('contract_number', 'contratos', 'N° de contrato'),
+    ('position_title', 'contratos', 'Cargo'),
+    ('program_name', 'contratos', 'Programa'),
+    ('monthly_amount_gross', 'contratos', 'Monto mensual'),
+    ('total_contract_amount', 'contratos', 'Monto total'),
+    ('start_date', 'contratos', 'Fecha de inicio'),
+    ('end_date', 'contratos', 'Fecha de término'),
+    ('contract_date', 'contratos', 'Fecha del contrato'),
+    ('payment_modality', 'contratos', 'Modalidad de pago'),
+    ('provider_address', 'antecedentes', 'Dirección del prestador'),
+    ('provider_comuna', 'antecedentes', 'Comuna del prestador'),
+    ('hours_weekly', 'antecedentes', 'Jornada semanal'),
+    ('total_amount_words', 'antecedentes', 'Monto en palabras'),
+    ('budget_account', 'presupuesto', 'Cuenta presupuestaria'),
+    ('sub_program', 'presupuesto', 'Subprograma'),
+    ('cost_center', 'presupuesto', 'Centro de costo'),
+    ('functions[]', 'contratos', 'Funciones / cometido'),
+    ('decree_template_ids', 'contratos', 'VISTOS (plantillas)'),
+    ('decree_description[]', 'contratos', 'VISTOS (detalles)'),
+    ('status', 'contratos', 'Estado del contrato'),
+    ('decline_number', 'contratos', 'N° del decreto'),
+    ('decline_date', 'contratos', 'Fecha del decreto'),
 ]
 
 
@@ -99,7 +99,7 @@ def _detect_denied_fields(user, current_values=None):
     que simplemente fueron reenviados sin cambio por el formulario.
     """
     denied = []
-    for field, permission, label in _WRITE_SECTION_FIELDS:
+    for field, module, label in _WRITE_SECTION_FIELDS:
         values = request.form.getlist(field) if field.endswith('[]') else [request.form.get(field, '')]
         submitted = sorted({str(v or '').strip() for v in values if str(v or '').strip()})
         if not submitted:
@@ -111,8 +111,8 @@ def _detect_denied_fields(user, current_values=None):
             prior = sorted({str(v or '').strip() for v in prior if str(v or '').strip()})
             if prior == submitted:
                 continue
-        if user is None or not user.has_permission(permission):
-            denied.append({'field': field, 'section': permission, 'label': label})
+        if user is None or user.module_level(module) < 2:
+            denied.append({'field': field, 'section': module, 'label': label})
     return denied
 
 
@@ -411,11 +411,11 @@ def create():
             denied_fields = _detect_denied_fields(current_user)
 
             # ── Whitelist de campos por permisos (FASE 1.2) ──
-            if not (current_user and current_user.has_permission('write_budget')):
+            if not (current_user and current_user.module_level('presupuesto') >= 2):
                 budget_account = None
                 sub_program = None
                 cost_center = None
-            if not (current_user and current_user.has_permission('write_provider_data')):
+            if not (current_user and current_user.module_level('antecedentes') >= 2):
                 provider_address = None
                 provider_comuna = None
                 hours_weekly = None
@@ -426,7 +426,7 @@ def create():
             if provider_id and str(provider_id).isdigit():
                 provider = ServiceProvider.query.get(int(provider_id))
             provider_profile_updated = False
-            if provider and current_user and current_user.has_permission('write_provider_data'):
+            if provider and current_user and current_user.module_level('antecedentes') >= 2:
                 if provider_address != ((provider.address or '').strip() or None):
                     provider.address = provider_address
                     provider_profile_updated = True
@@ -466,7 +466,7 @@ def create():
             db.session.add(new_contract)
             db.session.flush()
 
-            if current_user and current_user.has_permission('write_functions'):
+            if current_user and current_user.module_level('contratos') >= 2:
                 functions = request.form.getlist('functions[]')
                 for index, func_desc in enumerate(functions, start=1):
                     clean_desc = func_desc.strip()
@@ -479,7 +479,7 @@ def create():
                         db.session.add(func)
 
             # ── Decretos y Antecedentes Previos (VISTOS) ──
-            if current_user and current_user.has_permission('write_vistos'):
+            if current_user and current_user.module_level('contratos') >= 2:
                 tpl_count, manual_count = _save_contract_decrees(new_contract)
             else:
                 tpl_count, manual_count = 0, 0
@@ -686,8 +686,8 @@ def edit(contract_id):
                 'decree_description[]': [d.description for d in contract.decrees],
             }
             denied_fields = _detect_denied_fields(_cu, _current_values)
-            _can_terms = _cu and _cu.has_permission('write_contract_terms')
-            _can_status = _cu and _cu.has_permission('change_status')
+            _can_terms = _cu and _cu.module_level('contratos') >= 2
+            _can_status = _cu and _cu.module_level('contratos') >= 2
 
             if _can_terms:
                 contract.contract_number = request.form.get('contract_number', '').strip()
@@ -742,13 +742,13 @@ def edit(contract_id):
                 contract.contract_date = datetime.strptime(contract_date_str, '%Y-%m-%d').date() if contract_date_str else None
                 contract.payment_modality = request.form.get('payment_modality', 'MENSUAL_FIJO').strip()
 
-            _can_budget = _cu and _cu.has_permission('write_budget')
+            _can_budget = _cu and _cu.module_level('presupuesto') >= 2
             if _can_budget:
                 contract.budget_account = request.form.get('budget_account', '').strip() or None
                 contract.sub_program = request.form.get('sub_program', '').strip() or None
                 contract.cost_center = request.form.get('cost_center', '').strip() or None
 
-            _can_provider = _cu and _cu.has_permission('write_provider_data')
+            _can_provider = _cu and _cu.module_level('antecedentes') >= 2
             provider_profile_updated = False
             if _can_provider:
                 _old_address = (contract.provider_address or '').strip() or None
@@ -790,7 +790,7 @@ def edit(contract_id):
             contract.last_modified_by_user_id = current_user.id if current_user else None
 
             _cu_edit = get_current_user()
-            if _cu_edit and _cu_edit.has_permission('write_functions'):
+            if _cu_edit and _cu_edit.module_level('contratos') >= 2:
                 ContractFunction.query.filter_by(contract_id=contract.id).delete()
                 functions = request.form.getlist('functions[]')
                 for index, func_desc in enumerate(functions, start=1):
@@ -803,7 +803,7 @@ def edit(contract_id):
                         ))
 
             # ── Decretos y Antecedentes Previos (VISTOS) ──
-            _can_vistos = _cu and _cu.has_permission('write_vistos')
+            _can_vistos = _cu and _cu.module_level('contratos') >= 2
             if _can_vistos:
                 tpl_count, manual_count = _save_contract_decrees(contract)
             else:
@@ -918,7 +918,7 @@ def request_contract_otp(contract_id):
         email = current_user.email
         label = 'firma de documento'
     elif signer_kind == 'ALCALDE':
-        if not current_user.has_permission('sign_mayor'):
+        if current_user.role != 'ALCALDE':
             return jsonify({'success': False, 'message': 'Sin permiso para firmar como Alcalde.'}), 403
         alcalde = User.query.filter_by(role='ALCALDE', is_active=1).first()
         if not alcalde or not alcalde.email:
@@ -926,7 +926,7 @@ def request_contract_otp(contract_id):
         email = alcalde.email
         label = 'firma del Alcalde'
     elif signer_kind == 'PROVIDER':
-        if not current_user.has_permission('sign_provider_assisted'):
+        if current_user.role != 'ADMIN_RRHH':
             return jsonify({'success': False, 'message': 'Sin permiso para firmar por el prestador.'}), 403
         provider = contract.provider
         if not provider or not provider.email:
@@ -934,7 +934,7 @@ def request_contract_otp(contract_id):
         email = provider.email
         label = 'firma del prestador (honorario)'
     else:  # SECRETARY
-        if not current_user.has_permission('sign_secretary'):
+        if current_user.role != 'SECRETARIO_MUNICIPAL':
             return jsonify({'success': False, 'message': 'Sin permiso para firmar como Secretario.'}), 403
         secretary = User.query.filter_by(role='SECRETARIO_MUNICIPAL', is_active=1).first()
         if not secretary or not secretary.email:
@@ -1104,7 +1104,7 @@ def sign_mayor(contract_id):
     current_user = get_current_user()
     if current_user is None:
         return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
-    if not current_user.has_permission('sign_mayor'):
+    if current_user.role != 'ALCALDE':
         return jsonify({'success': False, 'message': 'Sin permiso para firmar como Alcalde.'}), 403
     # Orden forzado: prestador -> Alcalde
     if not ContractSignature.query.filter_by(contract_id=contract.id, signer_kind='PROVIDER', is_valid=True).first():
@@ -1207,7 +1207,7 @@ def sign_provider(contract_id):
     current_user = get_current_user()
     if current_user is None:
         return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
-    if not current_user.has_permission('sign_provider_assisted'):
+    if current_user.role != 'ADMIN_RRHH':
         return jsonify({'success': False, 'message': 'Sin permiso para firmar por el prestador.'}), 403
 
     provider = contract.provider
@@ -1305,7 +1305,7 @@ def sign_secretary(contract_id):
     current_user = get_current_user()
     if current_user is None:
         return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
-    if not current_user.has_permission('sign_secretary'):
+    if current_user.role != 'SECRETARIO_MUNICIPAL':
         return jsonify({'success': False, 'message': 'Sin permiso para firmar como Secretario.'}), 403
     # Orden forzado: Alcalde -> Secretario
     if not ContractSignature.query.filter_by(contract_id=contract.id, signer_kind='MAYOR', is_valid=True).first():
@@ -1596,6 +1596,7 @@ def change_status(contract_id):
 @contract_builder_bp.route('/upload', methods=['GET', 'POST'])
 @login_required
 @role_required('ADMIN_RRHH', 'SUPERADMIN')
+@module_required('contratos', 2)
 def upload_external():
     if request.method == 'POST':
         try:

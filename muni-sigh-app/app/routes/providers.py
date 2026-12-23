@@ -241,9 +241,6 @@ def antecedentes_folder(provider_id):
 def antecedentes_upload(provider_id):
     provider = ServiceProvider.query.get_or_404(provider_id)
     current_user = get_current_user()
-    if not (current_user and current_user.has_permission('write_provider_documents')):
-        flash('Sin permiso para subir documentos.', 'danger')
-        return redirect(url_for('providers.antecedentes_folder', provider_id=provider_id))
 
     doc_type = (request.form.get('doc_type') or '').strip()
     issue_date_str = (request.form.get('issue_date') or '').strip()
@@ -313,9 +310,6 @@ def antecedentes_upload(provider_id):
 def antecedentes_verify(doc_id):
     doc = ProviderDocument.query.get_or_404(doc_id)
     current_user = get_current_user()
-    if not (current_user and current_user.has_permission('verify_provider_documents')):
-        flash('Sin permiso para verificar documentos.', 'danger')
-        return redirect(url_for('providers.antecedentes_folder', provider_id=doc.provider_id))
 
     action = (request.form.get('action') or '').strip().upper()
     notes = (request.form.get('notes') or '').strip()

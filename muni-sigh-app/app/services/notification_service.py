@@ -6,7 +6,6 @@ from flask import url_for, request, current_app
 
 from app import db
 from app.models.user import User
-from app.models.permission import RolePermission, Permission
 from app.services.email_service import send_email
 
 # Catálogo de eventos de notificación (acción -> etiqueta, módulo)
@@ -40,8 +39,7 @@ NOTIFICATION_EVENTS = [
     ('USER_NOTIFICATION_PREF', 'Preferencia de notificaciones', 'Usuarios'),
     ('ROLE_CREATE', 'Rol creado', 'Roles y Permisos'),
     ('ROLE_DELETE', 'Rol eliminado', 'Roles y Permisos'),
-    ('ROLE_PERMISSIONS_UPDATE', 'Permisos de rol actualizados', 'Roles y Permisos'),
-    ('PERMISSION_CREATE', 'Permiso creado', 'Roles y Permisos'),
+    ('ROLE_PERMISSIONS_UPDATE', 'Niveles de rol actualizados', 'Roles y Permisos'),
 ]
 
 
@@ -62,20 +60,14 @@ def set_disabled_actions(user, disabled_set):
 
 
 def _users_subscribed():
-    """Usuarios activos con receive_email_notifications=1 y permiso view_audit."""
+    """Usuarios activos con receive_email_notifications=1 y acceso a contratos (nivel >= 1)."""
     try:
-        # IDs de roles que tienen el permiso view_audit
-        perm = Permission.query.filter_by(name='view_audit').first()
-        if not perm:
-            return []
-        role_names = {rp.role_name for rp in RolePermission.query.filter_by(permission_id=perm.id).all()}
-        if not role_names:
-            return []
-        return User.query.filter(
+        from app.auth.modules import get_module_level
+        users = User.query.filter(
             User.is_active == 1,
             User.receive_email_notifications == 1,
-            User.role.in_(list(role_names)),
         ).all()
+        return [u for u in users if get_module_level(u.role, 'contratos') >= 1]
     except Exception as e:
         logging.getLogger(__name__).warning("Error obteniendo usuarios suscritos: %s", e)
         return []

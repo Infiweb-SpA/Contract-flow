@@ -4,7 +4,9 @@
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
   <div class="flex items-center justify-between mb-6">
     <h1 class="text-2xl font-bold text-gray-800">Requerimientos de contratación</h1>
+    {% if g.module_levels.get('requerimientos', 0) >= 2 %}
     <a href="{{ url_for('expediente.requerimiento_create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">+ Nuevo requerimiento</a>
+    {% endif %}
   </div>
   <div class="overflow-x-auto">
     <table class="min-w-full text-sm">

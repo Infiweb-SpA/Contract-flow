@@ -141,11 +141,9 @@ def _signature_options():
         options['user'] = user.role in (
             'ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'FINANZAS_CONTROL', 'ALCALDE'
         )
-        options['alcalde'] = user.role == 'ALCALDE' and user.has_permission('sign_mayor')
-        options['provider'] = user.role == 'ADMIN_RRHH' and user.has_permission('sign_provider_assisted')
-        options['secretary'] = (
-            user.role == 'SECRETARIO_MUNICIPAL' and user.has_permission('sign_secretary')
-        )
+        options['alcalde'] = user.role == 'ALCALDE'
+        options['provider'] = user.role == 'ADMIN_RRHH'
+        options['secretary'] = user.role == 'SECRETARIO_MUNICIPAL'
     except Exception:
         pass
     return options

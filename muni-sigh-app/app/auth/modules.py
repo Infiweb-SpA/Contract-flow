@@ -1,58 +1,27 @@
 # -*- coding: utf-8 -*-
-"""Módulos navegables y niveles de acceso por rol: 0=sin acceso, 1=lectura, 2=lectura+escritura.
+"""
+Módulos navegables y niveles de acceso por rol: 0=sin acceso, 1=lectura, 2=lectura+escritura.
 
-Fuente de verdad de visibilidad en la navegación. Un rol con nivel 0 en un
-módulo no ve su pestaña ni puede entrar a sus rutas; nivel 1 solo lee;
-nivel 2 lee y escribe. Los permisos granulares (`role_permissions`) siguen
-gobernando acciones finas dentro del módulo (firmas, escritura por sección).
-Si un rol no tiene fila en `role_module_permissions`, el nivel se deriva de
-`DEFAULT_ROLE_MODULE_LEVELS` (roles base) o se infiere de sus permisos
-granulares (roles personalizados).
+Única lógica de permisos del sistema: un rol tiene un nivel por módulo
+(fila en `role_module_permissions`, editable por SUPERADMIN). Nivel 0:
+el módulo ni se muestra en navegación ni es accesible por URL; nivel 1
+solo lee; nivel 2 lee y escribe. SUPERADMIN siempre tiene nivel 2.
+Si un rol no tiene fila en `role_module_permissions`, el nivel se deriva
+de `DEFAULT_ROLE_MODULE_LEVELS` (roles base) o es 0 (roles personalizados
+sin asignar).
 """
 
 MODULES = {
-    'contratos': {
-        'label': 'Contratos',
-        'read_perms': ('view_contract',),
-        'write_perms': ('create_contract', 'edit_contract', 'delete_contract', 'change_status',
-                        'write_provider_data', 'write_contract_terms', 'write_functions',
-                        'write_vistos', 'write_budget', 'write_decree_number',
-                        'sign_contract', 'sign_mayor', 'sign_secretary', 'sign_provider_assisted'),
-    },
-    'requerimientos': {
-        'label': 'Requerimientos',
-        'read_perms': ('view_contract',),
-        'write_perms': ('create_contract', 'edit_contract', 'change_status'),
-    },
-    'presupuesto': {
-        'label': 'Presupuesto',
-        'read_perms': ('write_budget', 'view_contract'),
-        'write_perms': ('write_budget',),
-    },
-    'antecedentes': {
-        'label': 'Antecedentes',
-        'read_perms': ('write_provider_documents', 'verify_provider_documents'),
-        'write_perms': ('write_provider_documents', 'verify_provider_documents'),
-    },
-    'decretos': {
-        'label': 'Catálogo de Decretos',
-        'read_perms': ('create_decree', 'edit_decree', 'delete_decree', 'sign_decree'),
-        'write_perms': ('create_decree', 'edit_decree', 'delete_decree', 'sign_decree'),
-    },
-    'roles': {
-        'label': 'Roles y Permisos',
-        'read_perms': ('manage_roles',),
-        'write_perms': ('manage_roles',),
-    },
-    'usuarios': {
-        'label': 'Usuarios',
-        'read_perms': ('manage_users',),
-        'write_perms': ('manage_users',),
-    },
+    'contratos': {'label': 'Contratos'},
+    'requerimientos': {'label': 'Requerimientos'},
+    'presupuesto': {'label': 'Presupuesto'},
+    'antecedentes': {'label': 'Antecedentes'},
+    'decretos': {'label': 'Catálogo de Decretos'},
+    'roles': {'label': 'Roles y Permisos'},
+    'usuarios': {'label': 'Usuarios'},
 }
 
-# Niveles por defecto de los roles base: replican el acceso que hoy otorgan
-# las listas @role_required de cada módulo (sin fila explícita en BD).
+# Niveles por defecto de los roles base (sin fila explícita en BD).
 DEFAULT_ROLE_MODULE_LEVELS = {
     'SUPERADMIN': {m: 2 for m in MODULES},
     'ADMIN_RRHH': {'contratos': 2, 'requerimientos': 2, 'presupuesto': 1,
@@ -68,24 +37,6 @@ DEFAULT_ROLE_MODULE_LEVELS = {
     'AUDITOR': {'contratos': 1, 'requerimientos': 0, 'presupuesto': 0,
                 'antecedentes': 0, 'decretos': 0, 'roles': 0, 'usuarios': 0},
 }
-
-
-def _role_perm_names(role_name):
-    from app.models.permission import Permission, RolePermission
-    return {
-        p.name for p in Permission.query.join(
-            RolePermission, Permission.id == RolePermission.permission_id)
-        .filter(RolePermission.role_name == role_name).all()
-    }
-
-
-def _infer_level(module, perm_names):
-    spec = MODULES[module]
-    if any(p in perm_names for p in spec['write_perms']):
-        return 2
-    if any(p in perm_names for p in spec['read_perms']):
-        return 1
-    return 0
 
 
 def get_module_level(role_name, module):
@@ -105,10 +56,7 @@ def get_module_level(role_name, module):
     defaults = DEFAULT_ROLE_MODULE_LEVELS.get(role_name)
     if defaults is not None:
         return defaults.get(module, 0)
-    try:
-        return _infer_level(module, _role_perm_names(role_name))
-    except Exception:
-        return 0
+    return 0
 
 
 def get_all_module_levels(role_name):

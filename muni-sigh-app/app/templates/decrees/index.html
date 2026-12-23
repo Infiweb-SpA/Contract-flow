@@ -22,7 +22,7 @@
             </h1>
             <p class="text-sm text-slate-300 mt-1">Plantilla anual de decretos y antecedentes (VISTOS) que se precargan en cada borrador de contrato.</p>
         </div>
-        {% if 'create_decree' in g.user_perms %}
+        {% if g.module_levels.get('decretos', 0) >= 2 %}
         <a href="{{ url_for('decrees.create') }}"
             class="bg-[#faa405] hover:bg-[#c88304] text-[#231701] text-sm font-bold px-4 py-2.5 rounded-md shadow-sm transition-all active:scale-95 flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -96,11 +96,11 @@
                             <a href="{{ url_for('decrees.activate_page', template_id=t.id) }}"
                                 class="text-xs font-semibold text-green-600 hover:text-green-800 hover:underline mr-3">Aprobar</a>
                             {% endif %}
-                            {% if 'edit_decree' in g.user_perms %}
+                            {% if g.module_levels.get('decretos', 0) >= 2 %}
                             <a href="{{ url_for('decrees.edit', template_id=t.id) }}"
                                 class="text-xs font-semibold text-[#1e3a8a] hover:text-[#4A2E1B] hover:underline mr-3">Editar</a>
                             {% endif %}
-                            {% if session.get('user_role') == 'ALCALDE' %}
+                            {% if session.get('user_role') == 'ALCALDE' and g.module_levels.get('decretos', 0) >= 2 %}
                             <form method="POST" action="{{ url_for('decrees.toggle', template_id=t.id) }}" class="inline-block mr-3"
                                 onsubmit="return confirm('¿Desea {{ 'desactivar' if t.is_active else 'reactivar' }} esta plantilla?')">
                                 <button type="submit" class="text-xs font-semibold text-amber-600 hover:text-amber-800 hover:underline">
@@ -108,7 +108,7 @@
                                 </button>
                             </form>
                             {% endif %}
-                            {% if 'delete_decree' in g.user_perms %}
+                            {% if g.module_levels.get('decretos', 0) >= 2 %}
                             <form method="POST" action="{{ url_for('decrees.delete', template_id=t.id) }}" class="inline-block"
                                 onsubmit="return confirm('¿Eliminar esta plantilla del catálogo? Los contratos existentes NO se modificarán.')">
                                 <button type="submit" class="text-xs font-semibold text-red-500 hover:text-red-700 hover:underline">Eliminar</button>

@@ -7,7 +7,7 @@
             <h1 class="text-2xl font-bold text-white">Antecedentes de Prestadores</h1>
             <p class="text-sm text-slate-300 mt-1">Carpeta documental por prestador con checklist y vencimientos.</p>
         </div>
-        {% if session.get('user_role') in ['ADMIN_RRHH', 'SUPERADMIN'] %}
+        {% if session.get('user_role') in ['ADMIN_RRHH', 'SUPERADMIN'] and g.module_levels.get('antecedentes', 0) >= 2 %}
         <a href="{{ url_for('providers.provider_create') }}"
             class="px-4 py-2 bg-white text-[#0f265c] rounded-md text-sm font-semibold hover:bg-slate-100 shadow-sm">
             + Nuevo Prestador
