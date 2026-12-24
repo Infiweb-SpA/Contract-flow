@@ -698,7 +698,13 @@ def distribucion_detail(contract_id):
             return redirect(url_for('expediente.distribucion_detail', contract_id=contract_id))
         try:
             recipient = (request.form.get('recipient') or '').strip()
-            unit = (request.form.get('unit') or '').strip() or None
+            # Unidad: el select envía el id del departamento; se guarda su nombre
+            # en `unit` (texto) para compatibilidad con registros existentes.
+            _unit_raw = (request.form.get('unit') or '').strip()
+            unit = None
+            if _unit_raw:
+                _dept = Department.query.get(int(_unit_raw)) if _unit_raw.isdigit() else None
+                unit = ((_dept.name if _dept else _unit_raw) or '')[:100] or None
             received_by = (request.form.get('received_by') or '').strip() or None
             notes = (request.form.get('notes') or '').strip() or None
             delivered_str = (request.form.get('delivered_at') or '').strip()
@@ -724,4 +730,5 @@ def distribucion_detail(contract_id):
             db.session.rollback()
             flash(f'Error: {e}', 'danger')
     items = ContractDistribution.query.filter_by(contract_id=contract.id).order_by(ContractDistribution.created_at.desc()).all()
-    return render_template('expediente/distribucion_detail.html', contract=contract, items=items)
+    departments = Department.query.filter_by(is_active=1).order_by(Department.name).all()
+    return render_template('expediente/distribucion_detail.html', contract=contract, items=items, departments=departments)

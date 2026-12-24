@@ -5,12 +5,32 @@
   <h1 class="text-2xl font-bold text-gray-800">Distribución de copias — Contrato {{ contract.contract_number }}</h1>
   {% if g.module_levels.get('contratos', 0) >= 2 %}
   <form method="POST" class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-3">
-    <input name="recipient" placeholder="Destinatario" required class="border rounded px-3 py-2 text-sm">
-    <input name="unit" placeholder="Unidad" class="border rounded px-3 py-2 text-sm">
-    <input name="received_by" placeholder="Recibido por" class="border rounded px-3 py-2 text-sm">
-    <input name="delivered_at" type="date" class="border rounded px-3 py-2 text-sm">
-    <input name="notes" placeholder="Observaciones" class="border rounded px-3 py-2 text-sm md:col-span-2">
-    <button type="submit" class="bg-blue-600 text-white rounded px-4 py-2 text-sm font-semibold">Registrar entrega</button>
+    <div>
+      <label for="recipient" class="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1" title="Persona u oficina que recibe la copia del contrato. Campo obligatorio.">Solicitante <span class="text-red-500">*</span> <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-gray-200 text-gray-600 text-[9px] font-bold cursor-help" title="Persona u oficina que recibe la copia del contrato. Campo obligatorio.">?</span></label>
+      <input id="recipient" name="recipient" placeholder="Solicitante" required title="Persona u oficina que recibe la copia del contrato. Campo obligatorio." class="border rounded px-3 py-2 text-sm w-full">
+    </div>
+    <div>
+      <label for="unit" class="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1" title="Unidad municipal, dirección o departamento de destino de la copia, según lo registrado en el sistema. Seleccione desde la lista.">Unidad <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-gray-200 text-gray-600 text-[9px] font-bold cursor-help" title="Unidad municipal, dirección o departamento de destino de la copia, según lo registrado en el sistema. Seleccione desde la lista.">?</span></label>
+      <select id="unit" name="unit" title="Unidad municipal, dirección o departamento de destino de la copia, según lo registrado en el sistema. Seleccione desde la lista." class="border rounded px-3 py-2 text-sm w-full bg-white">
+        <option value="">— Seleccione unidad / dirección / departamento —</option>
+        {% for d in departments %}
+        <option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="received_by" class="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1" title="Nombre de la persona que físicamente o digitalmente recibe la copia, si aplica.">Recibido por <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-gray-200 text-gray-600 text-[9px] font-bold cursor-help" title="Nombre de la persona que físicamente o digitalmente recibe la copia, si aplica.">?</span></label>
+      <input id="received_by" name="received_by" placeholder="Recibido por" title="Nombre de la persona que físicamente o digitalmente recibe la copia, si aplica." class="border rounded px-3 py-2 text-sm w-full">
+    </div>
+    <div>
+      <label for="delivered_at" class="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1" title="Fecha en que se entregó la copia. Si se deja vacía, se registra la fecha y hora actual.">Fecha de entrega <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-gray-200 text-gray-600 text-[9px] font-bold cursor-help" title="Fecha en que se entregó la copia. Si se deja vacía, se registra la fecha y hora actual.">?</span></label>
+      <input id="delivered_at" name="delivered_at" type="date" title="Fecha en que se entregó la copia. Si se deja vacía, se registra la fecha y hora actual." class="border rounded px-3 py-2 text-sm w-full">
+    </div>
+    <div class="md:col-span-2">
+      <label for="notes" class="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1" title="Notas adicionales de la entrega: n° de copia, medio de entrega u observaciones del receptor. Opcional.">Observaciones <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-gray-200 text-gray-600 text-[9px] font-bold cursor-help" title="Notas adicionales de la entrega: n° de copia, medio de entrega u observaciones del receptor. Opcional.">?</span></label>
+      <input id="notes" name="notes" placeholder="Observaciones" title="Notas adicionales de la entrega: n° de copia, medio de entrega u observaciones del receptor. Opcional." class="border rounded px-3 py-2 text-sm w-full">
+    </div>
+    <button type="submit" title="Guarda esta entrega en la distribución de copias del contrato." class="bg-blue-600 text-white rounded px-4 py-2 text-sm font-semibold self-end">Registrar entrega</button>
   </form>
   {% endif %}
   <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
