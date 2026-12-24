@@ -108,6 +108,8 @@ def _detect_denied_fields(user, current_values=None):
     que simplemente fueron reenviados sin cambio por el formulario.
     """
     denied = []
+    _is_secretary = user is not None and getattr(user, 'role', None) == 'SECRETARIO_MUNICIPAL'
+    _decree_fields = ('decline_number', 'decline_date')
     for field, module, label in _WRITE_SECTION_FIELDS:
         values = request.form.getlist(field) if field.endswith('[]') else [request.form.get(field, '')]
         submitted = sorted({str(v or '').strip() for v in values if str(v or '').strip()})
@@ -120,7 +122,14 @@ def _detect_denied_fields(user, current_values=None):
             prior = sorted({str(v or '').strip() for v in prior if str(v or '').strip()})
             if prior == submitted:
                 continue
-        if user is None or user.module_level(module) < 2:
+        if _is_secretary:
+            # El Secretario solo puede modificar N°/Fecha del decreto.
+            if field not in _decree_fields:
+                denied.append({'field': field, 'section': module, 'label': label})
+        elif field in _decree_fields:
+            # N°/Fecha del decreto: solo los escribe el Secretario.
+            denied.append({'field': field, 'section': module, 'label': label})
+        elif user is None or user.module_level(module) < 2:
             denied.append({'field': field, 'section': module, 'label': label})
     return denied
 
@@ -674,7 +683,7 @@ def detail(contract_id):
 # =============================================================================
 @contract_builder_bp.route('/<int:contract_id>/edit', methods=['GET', 'POST'])
 @login_required
-@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO')
+@role_required('ADMIN_RRHH', 'SUPERADMIN', 'JEFE_DEPTO', 'SECRETARIO_MUNICIPAL')
 @module_required('contratos', 2)
 def edit(contract_id):
     contract = Contract.query.get_or_404(contract_id)
@@ -708,8 +717,10 @@ def edit(contract_id):
                 'decree_description[]': [d.description for d in contract.decrees],
             }
             denied_fields = _detect_denied_fields(_cu, _current_values)
-            _can_terms = _cu and _cu.module_level('contratos') >= 2
-            _can_status = _cu and _cu.module_level('contratos') >= 2
+            # El Secretario solo edita decline_number/decline_date; el resto queda intacto.
+            _is_secretary = _cu and _cu.role == 'SECRETARIO_MUNICIPAL'
+            _can_terms = _cu and _cu.module_level('contratos') >= 2 and not _is_secretary
+            _can_status = _cu and _cu.module_level('contratos') >= 2 and not _is_secretary
 
             if _can_terms:
                 contract.contract_number = request.form.get('contract_number', '').strip()
@@ -719,8 +730,14 @@ def edit(contract_id):
                 contract.total_contract_amount = float(request.form.get('total_contract_amount', 0))
                 contract.start_date = datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date()
                 contract.end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
-            # decline_number/decline_date managed by Secretary (read-only here)
-            decline_date_str = request.form.get('decline_date')
+            # decline_number/decline_date: los escribe solo el Secretario Municipal.
+            if _is_secretary:
+                contract.decline_number = request.form.get('decline_number', '').strip()
+                _decline_date_str = (request.form.get('decline_date') or '').strip()
+                contract.decline_date = (
+                    datetime.strptime(_decline_date_str, '%Y-%m-%d').date()
+                    if _decline_date_str else None
+                )
             if _can_status:
                 new_status = request.form.get('status', contract.status or 'BORRADOR')
                 if new_status != contract.status and new_status not in VALID_TRANSITIONS.get(contract.status, []):
@@ -750,7 +767,8 @@ def edit(contract_id):
                     flash(f'Advertencia: el monto total ({contract.total_contract_amount:,.0f}) difiere en más de 5% del monto mensual × meses ({expected:,.0f}).', 'warning')
 
             # ── Gate de saldo de la bolsa presupuestaria (excluye la reserva propia) ──
-            saldo_ok, saldo_disponible, saldo_msg = gate_saldo(
+            # El Secretario no modifica montos: no se le bloquea el guardado del decreto.
+            saldo_ok, saldo_disponible, saldo_msg = (True, None, '') if _is_secretary else gate_saldo(
                 contract.start_date.year,
                 contract.total_contract_amount,
                 exclude_contract_id=contract.id,
@@ -764,13 +782,13 @@ def edit(contract_id):
                 contract.contract_date = datetime.strptime(contract_date_str, '%Y-%m-%d').date() if contract_date_str else None
                 contract.payment_modality = request.form.get('payment_modality', 'MENSUAL_FIJO').strip()
 
-            _can_budget = _cu and _cu.module_level('presupuesto') >= 2
+            _can_budget = _cu and _cu.module_level('presupuesto') >= 2 and not _is_secretary
             if _can_budget:
                 contract.budget_account = request.form.get('budget_account', '').strip() or None
                 contract.sub_program = request.form.get('sub_program', '').strip() or None
                 contract.cost_center = request.form.get('cost_center', '').strip() or None
 
-            _can_provider = _cu and _cu.module_level('antecedentes') >= 2
+            _can_provider = _cu and _cu.module_level('antecedentes') >= 2 and not _is_secretary
             provider_profile_updated = False
             if _can_provider:
                 _old_address = (contract.provider_address or '').strip() or None
@@ -797,7 +815,7 @@ def edit(contract_id):
 
             # Vinculación a requerimiento autorizado (FASE 4)
             req_raw = request.form.get('requerimiento_id')
-            if req_raw is not None:
+            if req_raw is not None and not _is_secretary:
                 if req_raw == '':
                     contract.requerimiento_id = None
                 elif str(req_raw).isdigit():
@@ -812,7 +830,7 @@ def edit(contract_id):
             contract.last_modified_by_user_id = current_user.id if current_user else None
 
             _cu_edit = get_current_user()
-            if _cu_edit and _cu_edit.module_level('contratos') >= 2:
+            if _cu_edit and _cu_edit.module_level('contratos') >= 2 and not _is_secretary:
                 ContractFunction.query.filter_by(contract_id=contract.id).delete()
                 functions = request.form.getlist('functions[]')
                 for index, func_desc in enumerate(functions, start=1):
@@ -825,7 +843,7 @@ def edit(contract_id):
                         ))
 
             # ── Decretos y Antecedentes Previos (VISTOS) ──
-            _can_vistos = _cu and _cu.module_level('contratos') >= 2
+            _can_vistos = _cu and _cu.module_level('contratos') >= 2 and not _is_secretary
             if _can_vistos:
                 tpl_count, manual_count = _save_contract_decrees(contract)
             else:

@@ -132,10 +132,14 @@ def create_app(config_class=Config):
             'vistos': 'contratos',
             'budget': 'presupuesto',
             'change_status': 'contratos',
+            'decree_number': 'contratos',
         }
         def _can_write(section):
             if not user:
                 return False
+            # El Secretario Municipal solo puede escribir el N°/Fecha del decreto.
+            if getattr(user, 'role', None) == 'SECRETARIO_MUNICIPAL':
+                return section == 'decree_number'
             module = _section_module.get(section)
             return bool(module) and user.module_level(module) >= 2
         g.can_write = _can_write

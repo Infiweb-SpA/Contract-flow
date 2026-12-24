@@ -40,6 +40,44 @@
         border-color: #1e3a8a;
         box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.08);
     }
+    /* Campos no habilitados: aspecto transparente/tenue (mismo que los fieldset opacity-60) */
+    #contract_form :is(input, select, textarea, button):disabled {
+        opacity: 0.6;
+    }
+    /* Dentro de un fieldset ya atenuado no duplicar la opacidad */
+    #contract_form fieldset[disabled] :is(input, select, textarea, button):disabled {
+        opacity: 1;
+    }
+    /* Los botones de quitar función permanecen invisibles hasta hover */
+    #contract_form .function-row button:disabled {
+        opacity: 0;
+    }
+    /* Campos que el Secretario debe llenar: resaltados para encontrarlos de inmediato */
+    .decree-editable {
+        background-color: #fffbeb !important;
+        border: 2px solid #f59e0b !important;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+        font-weight: 600;
+        color: #1e293b;
+    }
+    .decree-editable:focus {
+        border-color: #d97706 !important;
+        box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.25) !important;
+    }
+    .decree-editable-label {
+        color: #b45309 !important;
+        font-weight: 700;
+    }
+    .decree-editable-badge {
+        background: #f59e0b;
+        color: #fff;
+        border-radius: 9999px;
+        padding: 1px 7px;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        vertical-align: middle;
+    }
     .transition-institucional { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
     .badge-root { background: linear-gradient(135deg, #0f265c 0%, #1e3a8a 100%); }
 
@@ -394,6 +432,9 @@
                             <!-- ── N° Contrato y Decreto Alcaldicio ── -->
                             <div>
                                 <p class="subsection-label">N° Contrato y Decreto Alcaldicio</p>
+                                {% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %}
+                                <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-3">Como Secretario Municipal solo puede editar el <strong>N° Decreto Alcaldicio</strong> y la <strong>Fecha Decreto</strong>; el resto del contrato es solo lectura.</p>
+                                {% endif %}
                                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">N° Correlativo Contrato <span class="text-red-500">*</span></label>
@@ -408,15 +449,16 @@
                                         <p class="microcopy mt-1">Fecha de suscripción del instrumento</p>
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">N° Decreto Alcaldicio</label>
-                                        <input type="text" id="decline_number" value="{{ contract.decline_number or '' }}" readonly
-                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-slate-100 text-slate-500 input-institucional preview-trigger">
-                                        <p class="microcopy mt-1">Resolución que aprueba la contratación (solo lectura; la numera el Secretario)</p>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5 {% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %}decree-editable-label{% endif %}">N° Decreto Alcaldicio{% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %} <span class="decree-editable-badge">EDITABLE</span>{% endif %}</label>
+                                        <input type="text" name="decline_number" id="decline_number" value="{{ contract.decline_number or '' }}" {{ '' if session.get('user_role') == 'SECRETARIO_MUNICIPAL' else 'readonly' }} placeholder="{{ 'Ej: 1234' if session.get('user_role') == 'SECRETARIO_MUNICIPAL' else '' }}"
+                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm {% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %}decree-editable{% else %}bg-slate-100 text-slate-500{% endif %} input-institucional preview-trigger">
+                                        <p class="microcopy mt-1">{% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %}Resolución que aprueba la contratación (editable solo por el Secretario){% else %}Resolución que aprueba la contratación (solo lectura; la numera el Secretario){% endif %}</p>
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Fecha Decreto</label>
-                                        <input type="date" id="decline_date" value="{{ contract.decline_date.strftime('%Y-%m-%d') if contract.decline_date else '' }}" readonly
-                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm bg-slate-100 text-slate-500 input-institucional preview-trigger">
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5 {% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %}decree-editable-label{% endif %}">Fecha Decreto{% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %} <span class="decree-editable-badge">EDITABLE</span>{% endif %}</label>
+                                        <input type="date" name="decline_date" id="decline_date" value="{{ contract.decline_date.strftime('%Y-%m-%d') if contract.decline_date else '' }}" {{ '' if session.get('user_role') == 'SECRETARIO_MUNICIPAL' else 'readonly' }}
+                                            class="w-full px-3 py-2.5 border border-slate-300 rounded-md text-sm {% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %}decree-editable{% else %}bg-slate-100 text-slate-500{% endif %} input-institucional preview-trigger">
+                                        {% if session.get('user_role') == 'SECRETARIO_MUNICIPAL' %}<p class="microcopy mt-1">Fecha de emisión del decreto (editable solo por el Secretario)</p>{% endif %}
                                     </div>
                                 </div>
                             </div>
@@ -1054,6 +1096,7 @@ const CAN_WRITE = {
     vistos: {{ 'true' if g.can_write('vistos') else 'false' }},
     change_status: {{ 'true' if g.can_write('change_status') else 'false' }},
 };
+const IS_SECRETARY = {{ 'true' if session.get('user_role') == 'SECRETARIO_MUNICIPAL' else 'false' }};
 // ═══════════════════════════════════════════════════════════════════════
 // Estado global: datos extendidos del prestador
 // ═══════════════════════════════════════════════════════════════════════
@@ -2325,6 +2368,15 @@ if (initialProviderId) {
     if (!CAN_WRITE.functions) { document.querySelectorAll('input[name="functions[]"]').forEach(function(e){ e.disabled=true; }); var b=document.getElementById('add_function_btn'); if(b) b.disabled=true; }
     if (!CAN_WRITE.vistos) { document.querySelectorAll('#decrees_container input, #decrees_container select, #decrees_container textarea, #decrees_container button').forEach(function(e){ e.disabled=true; }); }
     if (!CAN_WRITE.change_status) { var s=document.getElementById('status'); if(s) s.disabled=true; }
+    // Secretario: solo N°/Fecha de decreto editables; todo lo demás del formulario deshabilitado.
+    if (IS_SECRETARY) {
+        document.querySelectorAll('#contract_form input, #contract_form select, #contract_form textarea, #contract_form button').forEach(function(e){
+            if (e.id === 'decline_number' || e.id === 'decline_date') return;
+            if (e.type === 'hidden') return;
+            e.disabled = true;
+        });
+        var dz = document.getElementById('ocr_dropzone'); if (dz) { dz.style.pointerEvents = 'none'; dz.style.opacity = '0.6'; }
+    }
     var statusSel = document.getElementById('status');
     var statusDesc = document.getElementById('status-desc');
     if (statusSel && statusDesc) {
